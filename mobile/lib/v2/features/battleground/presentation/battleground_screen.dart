@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -20,8 +21,34 @@ class _NativeBattlegroundScreenState extends State<NativeBattlegroundScreen> {
   bool _isCreatingRoom = false;
   bool _isJoiningRoom = false;
   bool _isSearchingSolo = false;
+  bool _isLoadingRankers = true;
+  List<Map<String, dynamic>> _topRankers = [];
 
   final TextEditingController _joinCodeController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLeaderboard();
+  }
+
+  Future<void> _loadLeaderboard() async {
+    try {
+      final res = await _apiClient.getLeaderboard();
+      if (!mounted) return;
+      if (res.statusCode == 200 && res.data is Map) {
+        final raw = (res.data['leaderboard'] as List<dynamic>?) ?? [];
+        setState(() {
+          _topRankers = raw.take(6).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          _isLoadingRankers = false;
+        });
+        return;
+      }
+    } catch (_) {
+      // Non-fatal leaderboard load failure
+    }
+    if (mounted) setState(() => _isLoadingRankers = false);
+  }
 
   @override
   void dispose() {
@@ -196,36 +223,40 @@ class _NativeBattlegroundScreenState extends State<NativeBattlegroundScreen> {
   }
 
   Future<void> _launchDuelTest(String challengeId) async {
+    if (challengeId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Invalid challenge ID. Create a new duel first.')),
+      );
+      return;
+    }
     NeetTokens.hapticMedium();
     try {
-      if (challengeId.isNotEmpty) {
-        final challengeRes = await _apiClient.getChallengeDetails(challengeId);
-        if (challengeRes.statusCode == 200 && challengeRes.data != null) {
-          final cData = challengeRes.data;
-          final questionsList = cData['questions'];
-          if (questionsList is List && questionsList.isNotEmpty) {
-            final testData = {
-              'id': challengeId,
-              'testId': challengeId,
-              'title': '1v1 WhatsApp Duel (10 Qs)',
-              'questions': questionsList,
-              'timeLimit': 600,
-              'time_limit': 600,
-            };
-            if (!mounted) return;
-            _navigateToTestEngine('1v1 WhatsApp Duel (10 Qs)', testData);
-            return;
-          }
+      final challengeRes = await _apiClient.getChallengeDetails(challengeId);
+      if (challengeRes.statusCode == 200 && challengeRes.data != null) {
+        final cData = challengeRes.data;
+        final questionsList = cData['questions'];
+        if (questionsList is List && questionsList.isNotEmpty) {
+          final testData = {
+            'id': challengeId,
+            'testId': challengeId,
+            'title': '1v1 WhatsApp Duel (${questionsList.length} Qs)',
+            'questions': questionsList,
+            'timeLimit': (cData['timeLimitSeconds'] as int?) ?? 600,
+          };
+          if (!mounted) return;
+          _navigateToTestEngine(
+            '1v1 WhatsApp Duel (${questionsList.length} Qs)',
+            testData,
+            customSubmit: (answers, time) => _apiClient.submitChallenge(
+              challengeId: challengeId,
+              answers: answers,
+              timeTaken: time,
+            ),
+          );
+          return;
         }
       }
-
-      final testRes = await _apiClient.generateTest(type: 'custom', questionCount: 10);
-      if (!mounted) return;
-      if (testRes.statusCode == 200 && testRes.data != null) {
-        final testData = Map<String, dynamic>.from(testRes.data as Map);
-        testData['testId'] = challengeId.isNotEmpty ? challengeId : testData['id'];
-        _navigateToTestEngine('1v1 WhatsApp Duel (10 Qs)', testData);
-      }
+      throw Exception('Challenge questions unavailable');
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -419,18 +450,26 @@ class _NativeBattlegroundScreenState extends State<NativeBattlegroundScreen> {
         if (rawQs.isNotEmpty) {
           final testData = {
             'id': battleId,
+            'testId': battleId,
             'questions': rawQs,
             'timeLimit': (battleObj['timeLimitSeconds'] as int?) ?? 15 * 60,
           };
-          _navigateToTestEngine('Multiplayer Room Battle', testData);
+          _navigateToTestEngine(
+            'Multiplayer Room Battle',
+            testData,
+            customSubmit: (answers, time) => _apiClient.submitBattleground(
+              battleId: battleId,
+              answers: answers,
+              timeTaken: time,
+            ),
+          );
           return;
         }
       }
-
-      // Fallback: generate custom 15 Qs
-      final testRes = await _apiClient.generateTest(type: 'custom', questionCount: 15);
-      if (mounted && testRes.statusCode == 200 && testRes.data != null) {
-        _navigateToTestEngine('Multiplayer Room Battle', Map<String, dynamic>.from(testRes.data as Map));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Room is still initializing questions. Tap Enter again in a moment.')),
+        );
       }
     } catch (_) {
       if (mounted) {
@@ -541,22 +580,29 @@ class _NativeBattlegroundScreenState extends State<NativeBattlegroundScreen> {
 
         if (mounted && stateRes.statusCode == 200 && stateRes.data != null) {
           final battleObj = stateRes.data['battle'] as Map<String, dynamic>? ?? {};
+          final status = battleObj['status']?.toString() ?? 'waiting';
           final rawQs = (battleObj['questions'] as List<dynamic>?) ?? [];
-          if (rawQs.isNotEmpty) {
+          if (status == 'active' && rawQs.isNotEmpty) {
             final testData = {
               'id': battleId,
+              'testId': battleId,
               'questions': rawQs,
               'timeLimit': (battleObj['timeLimitSeconds'] as int?) ?? 15 * 60,
             };
-            _navigateToTestEngine('Live Room Battle', testData);
+            _navigateToTestEngine(
+              'Live Room Battle',
+              testData,
+              customSubmit: (answers, time) => _apiClient.submitBattleground(
+                battleId: battleId,
+                answers: answers,
+                timeTaken: time,
+              ),
+            );
             return;
           }
-        }
-
-        // Fallback: generate custom test for room
-        final testRes = await _apiClient.generateTest(type: 'custom', questionCount: 15);
-        if (mounted && testRes.statusCode == 200 && testRes.data != null) {
-          _navigateToTestEngine('Live Room Battle', Map<String, dynamic>.from(testRes.data as Map));
+          // Host has not started the match yet — show real Waiting Room lobby polling /api/battleground/state
+          _showWaitingRoomDialog(battleId, battleObj['inviteCode']?.toString() ?? inviteCode);
+          return;
         }
       } else {
         final msg = res.data?['error']?.toString() ?? 'Invalid or expired room code.';
@@ -580,6 +626,89 @@ class _NativeBattlegroundScreenState extends State<NativeBattlegroundScreen> {
         );
       }
     }
+  }
+
+  void _showWaitingRoomDialog(String battleId, String roomCode) {
+    Timer? pollTimer;
+    int participantCount = 1;
+    bool launched = false;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (waitCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            pollTimer ??= Timer.periodic(const Duration(seconds: 3), (_) async {
+              try {
+                final st = await _apiClient.getBattlegroundState(battleId);
+                if (st.statusCode == 200 && st.data is Map) {
+                  final battleObj = st.data['battle'] as Map<String, dynamic>? ?? {};
+                  final rawQs = (battleObj['questions'] as List<dynamic>?) ?? [];
+                  final status = battleObj['status']?.toString() ?? 'waiting';
+                  final pCount = st.data['participantCount'] as int? ?? 1;
+                  if (status == 'active' && rawQs.isNotEmpty && !launched) {
+                    launched = true;
+                    pollTimer?.cancel();
+                    if (ctx.mounted) Navigator.pop(waitCtx);
+                    if (mounted) {
+                      _navigateToTestEngine(
+                        'Live Room Battle',
+                        {
+                          'id': battleId,
+                          'testId': battleId,
+                          'questions': rawQs,
+                          'timeLimit': (battleObj['timeLimitSeconds'] as int?) ?? 900,
+                        },
+                        customSubmit: (answers, time) => _apiClient.submitBattleground(
+                          battleId: battleId,
+                          answers: answers,
+                          timeTaken: time,
+                        ),
+                      );
+                    }
+                    return;
+                  }
+                  if (ctx.mounted) {
+                    setDialogState(() => participantCount = pCount);
+                  }
+                }
+              } catch (_) {}
+            });
+
+            return AlertDialog(
+              backgroundColor: NeetTokens.bgSecondary,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NeetTokens.radiusLg)),
+              title: Text(
+                'Room Lobby • $roomCode',
+                style: const TextStyle(color: NeetTokens.textPrimary, fontWeight: FontWeight.w800),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(color: NeetTokens.warning),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Waiting for the host to start the match...\n$participantCount participant${participantCount == 1 ? '' : 's'} connected.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 13, color: NeetTokens.textSecondary, height: 1.4),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    pollTimer?.cancel();
+                    Navigator.pop(waitCtx);
+                  },
+                  child: const Text('Leave Lobby', style: TextStyle(color: NeetTokens.error)),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    ).then((_) => pollTimer?.cancel());
   }
 
   // ── Mode 3: Solo Blitz Practice ────────────────────────────────
@@ -634,13 +763,18 @@ class _NativeBattlegroundScreenState extends State<NativeBattlegroundScreen> {
     }
   }
 
-  void _navigateToTestEngine(String title, Map<String, dynamic> testData) {
+  void _navigateToTestEngine(
+    String title,
+    Map<String, dynamic> testData, {
+    Future<Response> Function(List<Map<String, dynamic>> answers, int timeTakenSeconds)? customSubmit,
+  }) {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (testCtx) => NativeTestEngineScreen(
           testTitle: title,
           initialTestData: testData,
+          customSubmit: customSubmit,
           onSubmitTest: (resultData) {
             Navigator.pushReplacement(
               testCtx,
@@ -947,10 +1081,34 @@ class _NativeBattlegroundScreenState extends State<NativeBattlegroundScreen> {
               ),
               const SizedBox(height: 12),
 
-              _buildRankerRow(1, 'Aarav Sharma', '2,840 XP', '🔥 14 Wins'),
-              _buildRankerRow(2, 'Ananya Iyer', '2,610 XP', '🔥 11 Wins'),
-              _buildRankerRow(3, 'Rohan Verma', '2,490 XP', '🔥 9 Wins'),
-              _buildRankerRow(4, 'Sneha Patel', '2,320 XP', '🔥 8 Wins'),
+              if (_isLoadingRankers)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Center(child: CircularProgressIndicator(color: NeetTokens.warning)),
+                )
+              else if (_topRankers.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: NeetTokens.bgSecondary,
+                    borderRadius: BorderRadius.circular(NeetTokens.radiusMd),
+                    border: Border.all(color: NeetTokens.border),
+                  ),
+                  child: const Text(
+                    'No battle rankings yet today. Start a 1v1 duel or live room to claim #1!',
+                    style: TextStyle(fontSize: 13, color: NeetTokens.textMuted),
+                  ),
+                )
+              else
+                ..._topRankers.asMap().entries.map((entry) {
+                  final rank = entry.key + 1;
+                  final row = entry.value;
+                  final name = row['name']?.toString() ?? 'NEET Aspirant';
+                  final xp = '${row['xp'] ?? 0} XP';
+                  final level = row['level'] ?? 1;
+                  final streak = '🔥 ${row['streak'] ?? 0}d • Lvl $level';
+                  return _buildRankerRow(rank, name, xp, streak);
+                }),
             ],
           ),
         ),

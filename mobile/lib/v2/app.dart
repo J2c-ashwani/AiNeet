@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import '../../core/ad_service.dart';
 import 'core/constants/tokens.dart';
 import 'core/security/secure_storage.dart';
+import 'core/cache/offline_cache.dart';
 import 'core/api/api_client.dart';
+import 'core/billing/billing_service.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/register_screen.dart';
 import 'features/auth/presentation/otp_screen.dart';
@@ -104,6 +107,7 @@ class _NeetV2AppState extends State<NeetV2App> with WidgetsBindingObserver {
   Future<void> _restoreSession() async {
     final token = await SecureStorageService.getAuthToken();
     final loggedIn = token != null && token.isNotEmpty;
+    unawaited(NativeBillingService().initialize());
     if (mounted) {
       setState(() {
         _isLoggedIn = loggedIn;
@@ -112,7 +116,22 @@ class _NeetV2AppState extends State<NeetV2App> with WidgetsBindingObserver {
     }
     if (loggedIn) {
       _syncFcmToken();
+      _syncSubscriptionAndAds();
+    } else {
+      AdService().setPremiumUser(false);
     }
+  }
+
+  Future<void> _syncSubscriptionAndAds() async {
+    try {
+      final res = await NeetApiClient().getSubscriptionStatus();
+      if (res.statusCode == 200 && res.data is Map) {
+        final data = Map<String, dynamic>.from(res.data as Map);
+        final tier = (data['subscriptionTier'] ?? data['tier'] ?? data['plan'] ?? 'free').toString().toLowerCase();
+        final isActive = data['isActive'] == true || tier == 'pro' || tier == 'premium';
+        AdService().setPremiumUser(isActive && (tier == 'pro' || tier == 'premium'));
+      }
+    } catch (_) {}
   }
 
   Future<void> _syncFcmToken() async {
@@ -273,6 +292,7 @@ class _NeetV2AppState extends State<NeetV2App> with WidgetsBindingObserver {
                                 builder: (profileCtx) => NativeProfileScreen(
                                   onLogout: () async {
                                     await SecureStorageService.clearSession();
+                                    await OfflineCacheService.clearAll();
                                     if (profileCtx.mounted) {
                                       Navigator.pop(profileCtx);
                                     }

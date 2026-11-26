@@ -18,7 +18,10 @@ export default function RevisionCard() {
     if (count === 0) return null; // Hide if no reviews
 
     return (
-        <div className="card bg-gradient-to-r from-indigo-500 to-purple-600 tone_white space_pa_6 radius_lg shadow-lg space_mb_6">
+        <div
+            className="card tone_white space_pa_6 radius_lg space_mb_6"
+            style={{ background: 'var(--accent-gradient)', boxShadow: 'var(--shadow-lg)' }}
+        >
             <h3 className="text-xl font-bold space_mb_2">🧠 Daily Revision</h3>
             <p className="opacity-90 space_mb_4">You have {count} cards due for review based on your learning curve.</p>
             <a href="/revision" className="btn surface_white tone_indigo_600 border-none hover_surface_gray_100 font-semibold space_px_6 space_py_2 radius_full inline-block">

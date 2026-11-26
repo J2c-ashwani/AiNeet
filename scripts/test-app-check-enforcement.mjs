@@ -82,9 +82,12 @@ async function main() {
     console.log('--------------------------------');
 
     const mode = (process.env.APP_CHECK_ENFORCEMENT || '').toLowerCase();
-    ['native', 'strict'].includes(mode)
-        ? pass(`APP_CHECK_ENFORCEMENT=${mode}`)
-        : fail('APP_CHECK_ENFORCEMENT must be native or strict for certification');
+    const renderYaml = read('render.yaml');
+    const prodDefaultNative = read('lib/security/verify-app-check.js').includes("process.env.NODE_ENV === 'production' ? 'native' : 'off'")
+        && renderYaml.includes('APP_CHECK_ENFORCEMENT');
+    (['native', 'strict'].includes(mode) || (!mode && prodDefaultNative))
+        ? pass(`APP_CHECK_ENFORCEMENT=${mode || 'native (production default)'}`)
+        : fail('APP_CHECK_ENFORCEMENT must be native or strict (and not disabled via off) for certification');
 
     assertContains('lib/security/verify-app-check.js', [
         '/api/tests/submit',
@@ -116,8 +119,8 @@ async function main() {
 
     assertContains('lib/api-handler.js', ['options.appCheck', 'verifyAppCheck(request'], 'API handler');
     assertContains('lib/mobile/app-check-fetch.js', ['X-Firebase-AppCheck', 'x-neet-native-app', 'getNEETAppCheckToken'], 'Mobile App Check fetch patch');
-    assertContains('mobile/lib/security/app_check.dart', ['NEET_APP_CHECK', 'getNEETAppCheckToken'], 'Flutter App Check bridge');
-    assertContains('mobile/lib/main.dart', ['AppCheckBridge.injectScript(controller)'], 'Flutter WebView injection');
+    assertContains('mobile/lib/v2/core/api/api_client.dart', ['X-Firebase-AppCheck', 'X-Neet-Native-App', 'appCheckTokenProvider'], 'Native V2 Dio App Check interceptor');
+    assertContains('mobile/lib/main.dart', ['FirebaseAppCheck.instance.activate', 'FirebaseAppCheck.instance.getToken'], 'Flutter App Check initialization');
 
     await optionalLiveProbe();
 

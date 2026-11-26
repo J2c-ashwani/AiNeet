@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/tokens.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/security/secure_storage.dart';
+import '../../../core/cache/offline_cache.dart';
 
-const kAppVersion = '1.1.0';
+const kAppVersion = '2.0.0';
 
 class NativeSettingsScreen extends StatefulWidget {
   final VoidCallback onLogout;
@@ -15,6 +17,29 @@ class NativeSettingsScreen extends StatefulWidget {
 
 class _NativeSettingsScreenState extends State<NativeSettingsScreen> {
   bool _notificationsEnabled = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotificationPreference();
+  }
+
+  Future<void> _loadNotificationPreference() async {
+    final cached = await OfflineCacheService.getCachedUserData('pref_push_notifications');
+    if (cached is Map && cached['enabled'] is bool && mounted) {
+      setState(() => _notificationsEnabled = cached['enabled'] as bool);
+    }
+  }
+
+  Future<void> _toggleNotifications(bool enabled) async {
+    setState(() => _notificationsEnabled = enabled);
+    await OfflineCacheService.cacheUserData('pref_push_notifications', {'enabled': enabled}, ttlSeconds: 31536000);
+    try {
+      if (!enabled) {
+        await NeetApiClient().updateFcmToken(token: '');
+      }
+    } catch (_) {}
+  }
 
   Future<void> _launchUrl(String urlString) async {
     final url = Uri.parse(urlString);
@@ -91,7 +116,9 @@ class _NativeSettingsScreenState extends State<NativeSettingsScreen> {
             onPressed: () async {
               Navigator.pop(ctx);
               try {
-                await NeetApiClient().dio.post('/api/auth/delete-account');
+                await NeetApiClient().deleteAccount();
+                await SecureStorageService.clearSession();
+                await OfflineCacheService.clearAll();
                 widget.onLogout();
               } catch (e) {
                 if (mounted) {
@@ -135,9 +162,12 @@ class _NativeSettingsScreenState extends State<NativeSettingsScreen> {
           SwitchListTile(
             secondary: Icon(Icons.notifications_none),
             title: Text('Push Notifications'),
-            subtitle: Text('Coming Soon', style: TextStyle(color: NeetTokens.accentPrimary)),
+            subtitle: Text(
+              _notificationsEnabled ? 'Daily revision & mock alerts active' : 'Notifications paused',
+              style: TextStyle(color: NeetTokens.textMuted, fontSize: 12),
+            ),
             value: _notificationsEnabled,
-            onChanged: (v) => setState(() => _notificationsEnabled = v),
+            onChanged: _toggleNotifications,
             activeThumbColor: NeetTokens.accentPrimary,
           ),
 
@@ -157,6 +187,18 @@ class _NativeSettingsScreenState extends State<NativeSettingsScreen> {
             leading: Icon(Icons.description_outlined),
             title: Text('Terms of Service'),
             onTap: () => _launchUrl('https://aineetcoach.com/terms'),
+            trailing: Icon(Icons.open_in_new, size: 16),
+          ),
+          ListTile(
+            leading: Icon(Icons.receipt_long_outlined),
+            title: Text('Refund & Cancellation Policy'),
+            onTap: () => _launchUrl('https://aineetcoach.com/refund-policy'),
+            trailing: Icon(Icons.open_in_new, size: 16),
+          ),
+          ListTile(
+            leading: Icon(Icons.manage_accounts_outlined),
+            title: Text('Account & Data Deletion Guide'),
+            onTap: () => _launchUrl('https://aineetcoach.com/account-deletion'),
             trailing: Icon(Icons.open_in_new, size: 16),
           ),
 

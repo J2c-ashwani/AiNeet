@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Card, Button, Badge, Skeleton } from '@/components/ui';
 import { TrustBadge } from '@/components/trust/TrustBadge';
+import MathRenderer from '@/components/MathRenderer';
 import { openWhatsAppShare } from '@/lib/utils/whatsapp';
 import { showNativeInterstitial } from '@/lib/platform';
 
@@ -114,7 +115,7 @@ export default function ResultsPage({ params }) {
                 {/* Referral Reward */}
                 {referralRewardUnlocked && (
                     <Card className="animate-fade-in-up results-referral-card">
-                        <h3 className="results-referral-title"><Icon name="Star" size={16} /> Referral Validated!</h3>
+                        <h3 className="results-referral-title"><Icon name="Award" size={16} /> Referral Validated!</h3>
                         <p className="results-referral-body">
                             You and your friend both earned <strong >+20 Trust Score</strong> and unlocked <strong >24h of Premium AI!</strong>
                         </p>
@@ -127,12 +128,12 @@ export default function ResultsPage({ params }) {
                 {/* XP & Level */}
                 <div className="grid grid-2 results-xp-cards">
                     <Card className="results-xp-card">
-                        <div className="results-xp-icon"><Icon name="Star" /></div>
+                        <div className="results-xp-icon"><Icon name="Zap" size={22} /></div>
                         <div className="results-xp-value">+{xpEarned} XP</div>
                         <div className="results-xp-label">Experience Earned</div>
                     </Card>
                     <Card className="results-xp-card">
-                        <div className="results-xp-icon"><Icon name="Star" size={16} /></div>
+                        <div className="results-xp-icon"><Icon name="Crown" size={22} /></div>
                         <div className="results-xp-value">Level {level.level}</div>
                         <div className="results-xp-label">{level.name}</div>
                     </Card>
@@ -167,7 +168,7 @@ export default function ResultsPage({ params }) {
                 <div className="results-actions">
                     <Link href="/test/configure"><Button variant="primary"><Icon name="FileText" /> Take Another Test</Button></Link>
                     <Link href="/analytics"><Button variant="secondary"><Icon name="BarChart2" /> View Analytics</Button></Link>
-                    <Link href="/dashboard"><Button variant="secondary"><Icon name="Star" size={16} /> Dashboard</Button></Link>
+                    <Link href="/dashboard"><Button variant="secondary"><Icon name="Home" size={16} /> Dashboard</Button></Link>
                     <Button
                         variant="success"
                         className="results-share-btn"
@@ -187,7 +188,7 @@ export default function ResultsPage({ params }) {
                         {answers.map((a, idx) => (
                             <div key={idx} className="animate-fade-in" style={{ animationDelay: `${Math.min(idx * 0.03, 0.5)}s` }}>
                                 <Card style={{
-                                    padding: 24, border: `1px solid ${a.is_correct ? 'var(--bg-glass)' : a.selected_option ? 'var(--bg-glass)' : 'var(--border-color)'}`
+                                    padding: 24, border: `1px solid ${a.is_correct ? 'rgba(16, 185, 129, 0.45)' : a.selected_option ? 'rgba(239, 68, 68, 0.45)' : 'var(--border-color)'}`
                                 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -201,7 +202,7 @@ export default function ResultsPage({ params }) {
                                         </span>
                                     </div>
 
-                                    <p style={{ marginBottom: 20, lineHeight: 1.6 }}>{a.text}</p>
+                                    <div style={{ marginBottom: 20, lineHeight: 1.6 }}><MathRenderer>{a.text}</MathRenderer></div>
 
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                                         {[
@@ -216,13 +217,13 @@ export default function ResultsPage({ params }) {
 
                                             return (
                                                 <div key={opt.key} style={{
-                                                    display: 'flex', alignItems: 'center', gap: 16, padding: '12px 16px',
-                                                    background: isCorrect ? 'var(--bg-glass)' : isWrong ? 'var(--bg-glass)' : 'var(--bg-card)',
-                                                    border: `1px solid ${isCorrect ? 'var(--bg-glass)' : isWrong ? 'var(--bg-glass)' : 'var(--border-color)'}`,
+                                                    display: 'flex', alignItems: 'center', gap: 16, padding: '12px 16px', borderRadius: 10,
+                                                    background: isCorrect ? 'rgba(16, 185, 129, 0.12)' : isWrong ? 'rgba(239, 68, 68, 0.12)' : 'var(--bg-card)',
+                                                    border: `1px solid ${isCorrect ? 'rgba(16, 185, 129, 0.4)' : isWrong ? 'rgba(239, 68, 68, 0.4)' : 'var(--border-color)'}`,
                                                     }}>
                                                     <div className={`results-option-key results-option-key--${variant}`}>{opt.key}</div>
-                                                    <span className={`results-option-label--${variant}`} style={{ flex: 1, }}>{opt.text}</span>
-                                                    {isCorrect && <span className="results-option-tag results-option-tag--correct"><Icon name="Star" size={16} /> Correct</span>}
+                                                    <span className={`results-option-label--${variant}`} style={{ flex: 1 }}><MathRenderer>{opt.text}</MathRenderer></span>
+                                                    {isCorrect && <span className="results-option-tag results-option-tag--correct"><Icon name="CheckCircle" size={16} /> Correct</span>}
                                                     {isWrong && <span className="results-option-tag results-option-tag--wrong">Your answer</span>}
                                                 </div>
                                             );
@@ -238,13 +239,13 @@ export default function ResultsPage({ params }) {
                                     {showExplanation[idx] && (
                                         <div className="results-explanation">
                                             <div className="results-explanation-header">
-                                                <h4 className="results-explanation-title"><Icon name="Star" size={16} /> Explanation</h4>
+                                                <h4 className="results-explanation-title"><Icon name="BookOpen" size={16} /> Explanation</h4>
                                                 {(a.is_ai_generated === 1 || a.ai_confidence) && (
                                                     <TrustBadge type="ai-confidence" meta={{ score: a.ai_confidence || 0.95 }} />
                                                 )}
                                             </div>
                                             {a.explanation ? (
-                                                <p style={{ lineHeight: 1.6 }}>{a.explanation}</p>
+                                                <div style={{ lineHeight: 1.6 }}><MathRenderer>{a.explanation}</MathRenderer></div>
                                             ) : (
                                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                                                     <p >No specific explanation available.</p>

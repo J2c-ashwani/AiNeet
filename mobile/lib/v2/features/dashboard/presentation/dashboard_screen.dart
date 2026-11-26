@@ -116,8 +116,8 @@ class _NativeDashboardScreenState extends State<NativeDashboardScreen> {
     final avgAccuracy = overallStats['avg_accuracy'] as num? ?? 0;
 
     final userName = _userProfile?['name'] as String? ?? 'NEET Aspirant';
-    final streak = _userProfile?['streak'] as int? ?? 7;
-    final xp = _userProfile?['xp'] as int? ?? 450;
+    final streak = _userProfile?['streak'] as int? ?? 0;
+    final xp = _userProfile?['xp'] as int? ?? 0;
     final targetYear = _userProfile?['target_year']?.toString() ?? '2027';
 
     return Scaffold(
@@ -225,9 +225,9 @@ class _NativeDashboardScreenState extends State<NativeDashboardScreen> {
                     Expanded(
                       child: _buildKpiCard(
                         icon: '🏆',
-                        value: rankPrediction['predictedRank'] != null
-                            ? '#${(rankPrediction['predictedRank'] / 1000).toStringAsFixed(1)}k'
-                            : 'Top 5%',
+                        value: (rankPrediction['predictedRank'] is num && (rankPrediction['predictedRank'] as num) > 0)
+                            ? '#${((rankPrediction['predictedRank'] as num) / 1000).toStringAsFixed(1)}k'
+                            : 'Unranked',
                         label: 'Est. Rank',
                         accentColor: NeetTokens.accentSecondary,
                       ),

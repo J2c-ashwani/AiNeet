@@ -13,16 +13,16 @@ class NativeStudyPlanScreen extends StatefulWidget {
 
 class _NativeStudyPlanScreenState extends State<NativeStudyPlanScreen> {
   final NeetApiClient _apiClient = NeetApiClient();
-  bool _isLoading = false;
+  bool _isLoading = true;
+  bool _hasError = false;
   List<dynamic> _tasks = [];
   List<String> _recommendations = [];
-  String _totalHours = '11 Hours';
+  String _totalHours = 'Pending';
   String _planDate = 'Today';
 
   @override
   void initState() {
     super.initState();
-    _setFallbackPlan();
     _loadCachedPlan();
     _loadStudyPlan();
   }
@@ -30,7 +30,10 @@ class _NativeStudyPlanScreenState extends State<NativeStudyPlanScreen> {
   Future<void> _loadCachedPlan() async {
     final cached = await OfflineCacheService.getCachedUserData('study_plan');
     if (cached is Map<String, dynamic> && mounted) {
-      _applyPlanData(cached);
+      setState(() {
+        _applyPlanData(cached);
+        _isLoading = false;
+      });
     }
   }
 
@@ -52,13 +55,13 @@ class _NativeStudyPlanScreenState extends State<NativeStudyPlanScreen> {
     } else if (planObj is List) {
       _tasks = List.from(planObj);
     }
-
-    if (_tasks.isEmpty) {
-      _setFallbackPlan();
-    }
   }
 
   Future<void> _loadStudyPlan() async {
+    setState(() {
+      if (_tasks.isEmpty) _isLoading = true;
+      _hasError = false;
+    });
     try {
       final res = await _apiClient.getStudyPlan();
       if (mounted) {
@@ -66,8 +69,7 @@ class _NativeStudyPlanScreenState extends State<NativeStudyPlanScreen> {
           _isLoading = false;
           if (res.data != null && res.data is Map<String, dynamic>) {
             _applyPlanData(res.data as Map<String, dynamic>);
-          } else {
-            _setFallbackPlan();
+            OfflineCacheService.cacheUserData('study_plan', res.data, ttlSeconds: 3600);
           }
         });
       }
@@ -75,29 +77,10 @@ class _NativeStudyPlanScreenState extends State<NativeStudyPlanScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          if (_tasks.isEmpty) {
-            _setFallbackPlan();
-          }
+          if (_tasks.isEmpty) _hasError = true;
         });
       }
     }
-  }
-
-  void _setFallbackPlan() {
-    _tasks = [
-      {'time': '6:00 AM - 8:00 AM', 'activity': 'Physics: Thermodynamics & Thermal Properties', 'type': 'study', 'subject': 'Physics', 'duration': 120},
-      {'time': '8:30 AM - 10:00 AM', 'activity': 'Custom Practice Test — 30 High-Yield Questions', 'type': 'test', 'subject': 'Mixed', 'duration': 90},
-      {'time': '10:30 AM - 12:30 PM', 'activity': 'Chemistry: Organic Reactions & Mechanisms', 'type': 'study', 'subject': 'Chemistry', 'duration': 120},
-      {'time': '2:00 PM - 4:00 PM', 'activity': 'Biology: Cell Division & Genetics NCERT Reading', 'type': 'study', 'subject': 'Biology', 'duration': 120},
-      {'time': '4:30 PM - 6:00 PM', 'activity': 'Spaced Revision: Review Weak Areas & Flashcards', 'type': 'revision', 'subject': 'Mixed', 'duration': 90},
-      {'time': '7:00 PM - 9:00 PM', 'activity': 'Previous Year Questions (PYQs) Solving & Analysis', 'type': 'practice', 'subject': 'Mixed', 'duration': 120},
-    ];
-    _recommendations = [
-      '⚠️ Priority: Strengthen your lowest accuracy topics early in the morning.',
-      'Take 10-minute micro-breaks every hour to retain maximum focus.',
-      'Active recall via NCERT flashcards boosts exam-day retention by 40%.',
-      'Solve full 3-hour mock tests every Sunday in NEET simulation mode.',
-    ];
   }
 
   Color _getSubjectColor(String? subject) {
@@ -135,7 +118,64 @@ class _NativeStudyPlanScreenState extends State<NativeStudyPlanScreen> {
           color: NeetTokens.accentPrimary,
           child: _isLoading && _tasks.isEmpty
               ? Center(child: CircularProgressIndicator(color: NeetTokens.accentGlow))
-              : ListView(
+              : _tasks.isEmpty
+                  ? ListView(
+                      padding: const EdgeInsets.all(24),
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: NeetTokens.bgSecondary,
+                            borderRadius: BorderRadius.circular(NeetTokens.radiusLg),
+                            border: Border.all(color: NeetTokens.border),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                _hasError ? Icons.cloud_off_rounded : Icons.event_note_outlined,
+                                color: _hasError ? NeetTokens.warning : NeetTokens.accentPrimary,
+                                size: 42,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                _hasError ? 'Unable to Load Study Plan' : 'No Study Plan Generated Yet',
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: NeetTokens.textPrimary),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _hasError
+                                    ? 'Could not reach the server. Check your connection and pull down or tap Retry.'
+                                    : 'Take a mock or custom test first so AI Coach can tailor your daily schedule to your weak areas.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 13, color: NeetTokens.textMuted, height: 1.4),
+                              ),
+                              const SizedBox(height: 16),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  ElevatedButton(
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(builder: (_) => const NativeTestConfigureScreen()),
+                                      );
+                                    },
+                                    style: ElevatedButton.styleFrom(backgroundColor: NeetTokens.accentPrimary),
+                                    child: const Text('Take a Test', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  OutlinedButton(
+                                    onPressed: _loadStudyPlan,
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  : ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
                     // Header Card

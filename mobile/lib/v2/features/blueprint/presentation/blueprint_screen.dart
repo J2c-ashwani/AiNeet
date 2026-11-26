@@ -34,7 +34,10 @@ class _NativeBlueprintScreenState extends State<NativeBlueprintScreen> {
   Future<void> _loadCachedBlueprint() async {
     final cached = await OfflineCacheService.getCachedUserData('blueprint_chapter');
     if (cached is Map<String, dynamic> && mounted) {
-      _applyBlueprintData(cached);
+      setState(() {
+        _applyBlueprintData(cached);
+        _isLoading = false;
+      });
     }
   }
 
@@ -46,6 +49,9 @@ class _NativeBlueprintScreenState extends State<NativeBlueprintScreen> {
   }
 
   Future<void> _loadBlueprint() async {
+    setState(() {
+      if (_rawBlueprintData == null) _isLoading = true;
+    });
     try {
       final res = await _apiClient.getBlueprint(viewType: 'chapter');
       if (mounted) {
@@ -53,6 +59,7 @@ class _NativeBlueprintScreenState extends State<NativeBlueprintScreen> {
           _isLoading = false;
           if (res.data != null && res.data is Map<String, dynamic>) {
             _applyBlueprintData(res.data as Map<String, dynamic>);
+            OfflineCacheService.cacheUserData('blueprint_chapter', res.data, ttlSeconds: 86400);
           }
         });
       }
@@ -68,7 +75,7 @@ class _NativeBlueprintScreenState extends State<NativeBlueprintScreen> {
   List<Map<String, dynamic>> _getProcessedChapters() {
     final subjectData = _rawBlueprintData?[_selectedSubject];
     if (subjectData is! Map) {
-      return _getFallbackChapters(_selectedSubject);
+      return [];
     }
 
     final List<Map<String, dynamic>> result = [];
@@ -104,35 +111,7 @@ class _NativeBlueprintScreenState extends State<NativeBlueprintScreen> {
     });
 
     result.sort((a, b) => (b['total'] as int).compareTo(a['total'] as int));
-    return result.isNotEmpty ? result : _getFallbackChapters(_selectedSubject);
-  }
-
-  List<Map<String, dynamic>> _getFallbackChapters(String subject) {
-    if (subject == 'physics') {
-      return [
-        {'chapter': 'Current Electricity & Circuits', 'total': 48, 'avg': 3.2, 'priority': 'High Weightage'},
-        {'chapter': 'Optics & Wave Optics', 'total': 42, 'avg': 2.8, 'priority': 'High Weightage'},
-        {'chapter': 'System of Particles & Rotational Motion', 'total': 38, 'avg': 2.5, 'priority': 'High Weightage'},
-        {'chapter': 'Thermodynamics & Kinetic Theory', 'total': 34, 'avg': 2.3, 'priority': 'Medium Weightage'},
-        {'chapter': 'Semiconductor Electronics & Devices', 'total': 32, 'avg': 2.1, 'priority': 'Medium Weightage'},
-      ];
-    } else if (subject == 'chemistry') {
-      return [
-        {'chapter': 'Coordination Compounds & Bonding', 'total': 44, 'avg': 2.9, 'priority': 'High Weightage'},
-        {'chapter': 'Hydrocarbons & Reaction Mechanisms', 'total': 42, 'avg': 2.8, 'priority': 'High Weightage'},
-        {'chapter': 'Chemical Bonding & Molecular Structure', 'total': 40, 'avg': 2.7, 'priority': 'High Weightage'},
-        {'chapter': 'Electrochemistry & Solutions', 'total': 36, 'avg': 2.4, 'priority': 'Medium Weightage'},
-        {'chapter': 'Aldehydes, Ketones & Carboxylic Acids', 'total': 35, 'avg': 2.3, 'priority': 'Medium Weightage'},
-      ];
-    } else {
-      return [
-        {'chapter': 'Genetics & Molecular Basis of Inheritance', 'total': 92, 'avg': 6.1, 'priority': 'High Weightage'},
-        {'chapter': 'Human Physiology & Organ Systems', 'total': 86, 'avg': 5.7, 'priority': 'High Weightage'},
-        {'chapter': 'Biotechnology: Principles & Applications', 'total': 64, 'avg': 4.2, 'priority': 'High Weightage'},
-        {'chapter': 'Ecology & Biodiversity Conservation', 'total': 58, 'avg': 3.9, 'priority': 'High Weightage'},
-        {'chapter': 'Cell: The Unit of Life & Cell Cycle', 'total': 54, 'avg': 3.6, 'priority': 'High Weightage'},
-      ];
-    }
+    return result;
   }
 
   Color _getSubjectColor(String subject) {
@@ -256,7 +235,39 @@ class _NativeBlueprintScreenState extends State<NativeBlueprintScreen> {
                 color: activeColor,
                 child: _isLoading && chapters.isEmpty
                     ? Center(child: CircularProgressIndicator(color: activeColor))
-                    : ListView.builder(
+                    : chapters.isEmpty
+                        ? ListView(
+                            padding: const EdgeInsets.all(24),
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(24),
+                                decoration: BoxDecoration(
+                                  color: NeetTokens.bgSecondary,
+                                  borderRadius: BorderRadius.circular(NeetTokens.radiusLg),
+                                  border: Border.all(color: NeetTokens.border),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Icon(Icons.analytics_outlined, color: activeColor, size: 42),
+                                    const SizedBox(height: 12),
+                                    const Text(
+                                      'Blueprint Data Unavailable Offline',
+                                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: NeetTokens.textPrimary),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    const Text(
+                                      'Connect to the internet and pull down or tap Retry to load verified NEET historical weightage.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(fontSize: 13, color: NeetTokens.textMuted, height: 1.4),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    OutlinedButton(onPressed: _loadBlueprint, child: const Text('Retry')),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          )
+                        : ListView.builder(
                         padding: const EdgeInsets.all(16),
                         itemCount: chapters.length,
                         itemBuilder: (context, idx) {

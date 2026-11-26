@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { randomUUID } from 'crypto';
 import { getDb } from '@/lib/core/db';
 import { safeInsert } from '@/lib/core/db-safe';
 import { getUserFromRequest } from '@/lib/core/auth';
@@ -129,25 +130,31 @@ export async function POST(request) {
         else if (normalizedScore >= 300) estimatedRank = "2,00,000 - 5,00,000";
         else estimatedRank = "5,00,000+";
 
-        // Create canonical test record first
+        // Create unique UUID test record so repeat scans of e.g. 'pyq_2024' never collide on tests.id PK
+        const gradedTestId = randomUUID();
+        const completedAt = new Date().toISOString();
+
         await safeInsert('tests', {
-            id: testId,
+            id: gradedTestId,
             user_id: user.id,
             type: 'omr_scan',
+            config_json: JSON.stringify({ sourceTestId: testId, testYear }),
+            total_questions: totalQuestions,
+            total_marks: totalPossibleScore,
             score: finalScore,
             correct_count: correctCount,
             incorrect_count: wrongCount,
             unanswered_count: skipped,
-            completed_at: new Date().toISOString()
+            completed_at: completedAt
         }, {
             route: '/api/omr/grade',
             userId: user.id,
         });
 
-        // Log the scan
+        // Log the scan linked cleanly via FK to tests.id
         await safeInsert('omr_scans', {
             user_id: user.id,
-            test_id: testId,
+            test_id: gradedTestId,
             accuracy_percentage: accuracy,
             raw_extracted_answers: verifiedAnswers,
             verified_answers: verifiedAnswers,
@@ -160,14 +167,20 @@ export async function POST(request) {
 
         return NextResponse.json({
             success: true,
+            testId: gradedTestId,
+            sourceTestId: testId,
             score: finalScore,
             totalPossible: totalPossibleScore,
+            totalMarks: totalPossibleScore,
             accuracy: accuracy.toFixed(1),
             correct: correctCount,
             wrong: wrongCount,
+            incorrect: wrongCount,
             skipped,
+            unattempted: skipped,
             totalQuestions,
             estimatedRankRange: estimatedRank,
+            rankEstimate: estimatedRank,
             communityInsight: `You scored ${finalScore}/${totalPossibleScore} in NEET ${yearLabel}. Estimated rank: ${estimatedRank}.`,
         });
 

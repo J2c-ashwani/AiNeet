@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/tokens.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/cache/offline_cache.dart';
+import '../../../core/widgets/neet_math_text.dart';
 
 class NativeRevisionManagerScreen extends StatefulWidget {
   const NativeRevisionManagerScreen({super.key});
@@ -12,7 +13,8 @@ class NativeRevisionManagerScreen extends StatefulWidget {
 
 class _NativeRevisionManagerScreenState extends State<NativeRevisionManagerScreen> {
   final NeetApiClient _apiClient = NeetApiClient();
-  bool _isLoading = false;
+  bool _isLoading = true;
+  bool _hasError = false;
   List<Map<String, dynamic>> _reviews = [];
   int _currentIndex = 0;
   bool _showAnswer = false;
@@ -21,7 +23,6 @@ class _NativeRevisionManagerScreenState extends State<NativeRevisionManagerScree
   @override
   void initState() {
     super.initState();
-    _setFallbackReviews();
     _loadCachedReviews();
     _loadRevisionQueue();
   }
@@ -36,20 +37,18 @@ class _NativeRevisionManagerScreenState extends State<NativeRevisionManagerScree
   void _applyReviewsData(Map<String, dynamic> data) {
     if (data['reviews'] is List) {
       final list = (data['reviews'] as List).whereType<Map<String, dynamic>>().toList();
-      if (list.isNotEmpty) {
-        setState(() {
-          _reviews = list;
-          _isLoading = false;
-        });
-        return;
-      }
-    }
-    if (_reviews.isEmpty) {
-      _setFallbackReviews();
+      setState(() {
+        _reviews = list;
+        _isLoading = false;
+      });
     }
   }
 
   Future<void> _loadRevisionQueue() async {
+    setState(() {
+      if (_reviews.isEmpty) _isLoading = true;
+      _hasError = false;
+    });
     try {
       final res = await _apiClient.getRevisionDue();
       if (mounted) {
@@ -57,8 +56,7 @@ class _NativeRevisionManagerScreenState extends State<NativeRevisionManagerScree
           _isLoading = false;
           if (res.data != null && res.data is Map<String, dynamic>) {
             _applyReviewsData(res.data as Map<String, dynamic>);
-          } else {
-            if (_reviews.isEmpty) _setFallbackReviews();
+            OfflineCacheService.cacheUserData('revision_queue', res.data, ttlSeconds: 1800);
           }
         });
       }
@@ -66,36 +64,10 @@ class _NativeRevisionManagerScreenState extends State<NativeRevisionManagerScree
       if (mounted) {
         setState(() {
           _isLoading = false;
-          if (_reviews.isEmpty) _setFallbackReviews();
+          if (_reviews.isEmpty) _hasError = true;
         });
       }
     }
-  }
-
-  void _setFallbackReviews() {
-    _reviews = [
-      {
-        'question_id': 'rev_1',
-        'text': 'Which of the following cellular organelles is bound by a single membrane?',
-        'subject_name': 'Biology',
-        'correct_option': 'B',
-        'explanation': 'Lysosomes and peroxisomes are single-membrane bound organelles, whereas mitochondria and chloroplasts have double membranes.',
-      },
-      {
-        'question_id': 'rev_2',
-        'text': 'In a uniform electric field, the work done in moving a charge across an equipotential surface is:',
-        'subject_name': 'Physics',
-        'correct_option': 'C',
-        'explanation': 'Work done W = q * deltaV. Since potential difference deltaV across an equipotential surface is 0, the work done is zero.',
-      },
-      {
-        'question_id': 'rev_3',
-        'text': 'Which of the following compounds exhibits optical isomerism without containing a chiral carbon?',
-        'subject_name': 'Chemistry',
-        'correct_option': 'A',
-        'explanation': 'Properly substituted allenes and biphenyls lack chiral carbon centers but exhibit molecular chirality due to restricted rotation and enantiomeric axis.',
-      },
-    ];
   }
 
   Future<void> _handleRate(int quality) async {
@@ -193,7 +165,11 @@ class _NativeRevisionManagerScreenState extends State<NativeRevisionManagerScree
               ),
               const SizedBox(height: 8),
               Text(
-                'You have reviewed all scheduled revision cards for today. High-yield memory retention active!',
+                _hasError
+                    ? 'Could not load your due flashcards right now. Check your connection and retry.'
+                    : _reviews.isEmpty
+                        ? 'No spaced-repetition flashcards are due yet. Complete tests or bookmark mistakes to build your queue.'
+                        : 'You have reviewed all scheduled revision cards for today. High-yield memory retention active!',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: NeetTokens.textMuted, height: 1.4),
               ),
@@ -283,7 +259,7 @@ class _NativeRevisionManagerScreenState extends State<NativeRevisionManagerScree
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: NeetTokens.textMuted, letterSpacing: 1.0),
                 ),
                 const SizedBox(height: 12),
-                Text(
+                NeetMathText(
                   text,
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: NeetTokens.textPrimary, height: 1.5),
                 ),
@@ -325,7 +301,7 @@ class _NativeRevisionManagerScreenState extends State<NativeRevisionManagerScree
                         ),
                         if (explanation != null && explanation.isNotEmpty) ...[
                           const SizedBox(height: 8),
-                          Text(
+                          NeetMathText(
                             explanation,
                             style: TextStyle(fontSize: 13, color: NeetTokens.textSecondary, height: 1.4),
                           ),

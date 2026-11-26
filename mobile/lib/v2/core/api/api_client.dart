@@ -8,6 +8,10 @@ class NeetApiClient {
   late final Dio dio;
   late final Dio _tokenRefreshDio;
 
+  /// Optional provider wired from app startup to supply real Firebase App Check tokens.
+  static Future<String?> Function()? appCheckTokenProvider;
+
+  static Completer<String?>? _refreshLock;
   static final StreamController<bool> _sessionExpiredController = StreamController<bool>.broadcast();
   static Stream<bool> get onSessionExpired => _sessionExpiredController.stream;
 
@@ -23,7 +27,7 @@ class NeetApiClient {
       BaseOptions(
         baseUrl: effectiveBaseUrl,
         connectTimeout: const Duration(seconds: 8),
-        receiveTimeout: const Duration(seconds: 12),
+        receiveTimeout: const Duration(seconds: 15),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -44,7 +48,7 @@ class NeetApiClient {
       ),
     );
 
-    // Auth & Token Interceptor
+    // Auth & Token Interceptor with concurrent 401 refresh lock + App Check header
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
@@ -52,41 +56,40 @@ class NeetApiClient {
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
+          options.headers['X-Neet-Native-App'] = '1';
+          if (appCheckTokenProvider != null) {
+            try {
+              final appCheckToken = await appCheckTokenProvider!();
+              if (appCheckToken != null && appCheckToken.isNotEmpty) {
+                options.headers['X-Firebase-AppCheck'] = appCheckToken;
+              }
+            } catch (_) {
+              // Non-fatal if App Check provider is still initializing
+            }
+          }
           return handler.next(options);
         },
         onError: (DioException error, handler) async {
-          // Handle 401 Token Refresh / Purge
+          // Handle 401 Token Refresh / Purge with single-flight lock
           if (error.response?.statusCode == 401) {
-            // Guard 1: Never attempt refresh on auth endpoints (login, register, refresh) to prevent infinite loops
             final path = error.requestOptions.path;
-            if (path.contains('/api/auth/')) {
+            final errCode = error.response?.data is Map ? error.response?.data['code'] : null;
+            // Never intercept auth endpoints or explicit App Check failures
+            if (path.contains('/api/auth/') || errCode == 'APP_CHECK_MISSING' || errCode == 'APP_CHECK_INVALID') {
               return handler.next(error);
             }
 
-            // Guard 2: Attempt refresh once using isolated _tokenRefreshDio
             try {
-              final refreshResponse = await refreshToken();
-              if (refreshResponse.statusCode == 200 && refreshResponse.data != null) {
-                final newToken = refreshResponse.data['token'] ?? refreshResponse.data['access_token'];
-                if (newToken != null) {
-                  await SecureStorageService.saveSession(
-                    token: newToken,
-                    refreshToken: refreshResponse.data['refresh_token'] ?? refreshResponse.data['refreshToken'] ?? await SecureStorageService.getRefreshToken(),
-                    userId: await SecureStorageService.getUserId() ?? '',
-                    email: await SecureStorageService.getUserEmail() ?? '',
-                    name: await SecureStorageService.getUserName(),
-                  );
-                  // Retry the original request with the fresh token
-                  error.requestOptions.headers['Authorization'] = 'Bearer $newToken';
-                  final retryResponse = await dio.fetch(error.requestOptions);
-                  return handler.resolve(retryResponse);
-                }
+              final newToken = await _refreshTokenCoalesced();
+              if (newToken != null && newToken.isNotEmpty) {
+                error.requestOptions.headers['Authorization'] = 'Bearer $newToken';
+                final retryResponse = await dio.fetch(error.requestOptions);
+                return handler.resolve(retryResponse);
               }
             } catch (_) {
               // Refresh failed or refresh token expired
             }
 
-            // Both token and refreshToken are dead. Purge storage and notify app router
             await SecureStorageService.clearSession();
             await OfflineCacheService.clearAll();
             _sessionExpiredController.add(true);
@@ -108,11 +111,13 @@ class NeetApiClient {
           final isServerError = (error.response?.statusCode ?? 0) >= 500;
 
           final retryCount = error.requestOptions.extra['retry_count'] as int? ?? 0;
-          const maxRetries = 3;
+          // Fast-fail offline/connectionError (1 quick retry at 300ms) so UI never stalls 7+ seconds offline;
+          // allow up to 2 retries on transient 5xx server hiccups.
+          final maxRetries = isNetworkError ? 1 : 2;
 
           if ((isNetworkError || isServerError) && retryCount < maxRetries) {
             error.requestOptions.extra['retry_count'] = retryCount + 1;
-            final delayMs = 1000 * (1 << retryCount); // Exponential: 1s, 2s, 4s
+            final delayMs = isNetworkError ? 300 : (600 * (retryCount + 1));
 
             await Future.delayed(Duration(milliseconds: delayMs));
 
@@ -129,10 +134,46 @@ class NeetApiClient {
     );
   }
 
+  Future<String?> _refreshTokenCoalesced() async {
+    if (_refreshLock != null) {
+      return _refreshLock!.future;
+    }
+    final completer = Completer<String?>();
+    _refreshLock = completer;
+    try {
+      final refreshResponse = await refreshToken();
+      if (refreshResponse.statusCode == 200 && refreshResponse.data != null) {
+        final newToken = (refreshResponse.data['token'] ?? refreshResponse.data['access_token'])?.toString();
+        if (newToken != null && newToken.isNotEmpty) {
+          await SecureStorageService.saveSession(
+            token: newToken,
+            refreshToken: refreshResponse.data['refresh_token'] ?? refreshResponse.data['refreshToken'] ?? await SecureStorageService.getRefreshToken(),
+            userId: await SecureStorageService.getUserId() ?? '',
+            email: await SecureStorageService.getUserEmail() ?? '',
+            name: await SecureStorageService.getUserName(),
+          );
+          completer.complete(newToken);
+          return newToken;
+        }
+      }
+      completer.complete(null);
+      return null;
+    } catch (e) {
+      completer.complete(null);
+      return null;
+    } finally {
+      _refreshLock = null;
+    }
+  }
+
   Future<Response> refreshToken() async {
     final refreshTkn = await SecureStorageService.getRefreshToken();
     if (refreshTkn == null) throw Exception('No refresh token');
     return await _tokenRefreshDio.post('/api/auth/refresh-token', data: {'refresh_token': refreshTkn});
+  }
+
+  Future<Response> deleteAccount() async {
+    return await dio.delete('/api/auth/delete-account');
   }
 
   // ── Auth Operations ─────────────────────────────────────────
@@ -191,14 +232,39 @@ class NeetApiClient {
   }
 
   // ── AI Doubt Solver & RAG Pipeline ──────────────────────────
-  Future<Response> solveDoubt(String questionText, {String? imageBase64, String? mimeType}) async {
+  Future<Response> solveDoubt(
+    String questionText, {
+    String? imageBase64,
+    String? mimeType,
+    String? subject,
+    String? chapterTitle,
+  }) async {
     final Map<String, dynamic> payload = {
       'questionText': questionText,
-      'model': 'gemini-1.5-flash',
     };
     if (imageBase64 != null) payload['imageBase64'] = imageBase64;
     if (mimeType != null) payload['mimeType'] = mimeType;
+    if (subject != null) payload['subject'] = subject;
+    if (chapterTitle != null) payload['chapterTitle'] = chapterTitle;
     return await dio.post('/api/doubts/solve', data: payload);
+  }
+
+  Future<Response> explainNcert({
+    required String text,
+    String? bookId,
+    String? subject,
+    String? chapterTitle,
+    int? chapterNumber,
+    int? classLevel,
+  }) async {
+    return await dio.post('/api/ncert/explain', data: {
+      'text': text,
+      'bookId': ?bookId,
+      'subject': ?subject,
+      'chapterTitle': ?chapterTitle,
+      'chapterNumber': ?chapterNumber,
+      'classLevel': ?classLevel,
+    });
   }
 
   // ── Performance & Stats ─────────────────────────────────────
@@ -259,11 +325,11 @@ class NeetApiClient {
     try {
       final res = await dio.get('/api/syllabus');
       if (res.statusCode == 200 && res.data != null) {
-        await OfflineCacheService.cacheUserData('syllabus_data', res.data, ttlSeconds: 86400 * 7);
+        await OfflineCacheService.cacheUserData('syllabus_data_v2', res.data, ttlSeconds: 86400 * 7);
       }
       return res;
     } catch (e) {
-      final cached = await OfflineCacheService.getCachedUserData('syllabus_data');
+      final cached = await OfflineCacheService.getCachedUserData('syllabus_data_v2');
       if (cached != null) {
         return Response(requestOptions: RequestOptions(path: '/api/syllabus'), statusCode: 200, data: cached);
       }
@@ -300,6 +366,7 @@ class NeetApiClient {
     String? topic,
     dynamic subjectId,
     dynamic topicId,
+    bool allowAiFill = true,
   }) async {
     if (type == 'adaptive') {
       final payload = <String, dynamic>{
@@ -332,6 +399,7 @@ class NeetApiClient {
 
     final payload = <String, dynamic>{
       'type': type,
+      'allowAiFill': allowAiFill,
     };
     if (subjects != null && subjects.isNotEmpty) {
       payload['subjects'] = subjects;
@@ -398,6 +466,22 @@ class NeetApiClient {
   }
 
   // ── OMR ─────────────────────────────────────────────────────
+  Future<Response> getOmrTests() async {
+    try {
+      final res = await dio.get('/api/omr/tests');
+      if (res.statusCode == 200 && res.data != null) {
+        await OfflineCacheService.cacheUserData('omr_tests', res.data, ttlSeconds: 86400);
+      }
+      return res;
+    } catch (e) {
+      final cached = await OfflineCacheService.getCachedUserData('omr_tests');
+      if (cached != null) {
+        return Response(requestOptions: RequestOptions(path: '/api/omr/tests'), statusCode: 200, data: cached);
+      }
+      rethrow;
+    }
+  }
+
   Future<Response> scanOmr({
     required String imageBase64,
     required String mimeType,
@@ -532,10 +616,17 @@ class NeetApiClient {
   // ── Telemetry ───────────────────────────────────────────────
   Future<Response> trackEvent({required String event, Map<String, dynamic>? properties}) async {
     try {
+      final userId = await SecureStorageService.getUserId();
+      final payloadEvent = <String, dynamic>{
+        'event_type': event,
+        if (userId != null && RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(userId)) 'user_id': userId,
+        if (properties?['route'] != null) 'route': properties!['route'].toString(),
+        if (properties?['failure_reason'] != null) 'failure_reason': properties!['failure_reason'].toString(),
+        if (properties?['android_version'] != null) 'android_version': properties!['android_version'].toString(),
+        'device_info': ?properties,
+      };
       return await dio.post('/api/telemetry/mobile-events', data: {
-        'event': event,
-        'timestamp': DateTime.now().toIso8601String(),
-        ...?properties,
+        'events': [payloadEvent],
       });
     } catch (_) {
       // Telemetry failures must never crash the app
@@ -587,6 +678,18 @@ class NeetApiClient {
     return await dio.get('/api/challenge/details', queryParameters: {'id': challengeId});
   }
 
+  Future<Response> submitChallenge({
+    required String challengeId,
+    required List<Map<String, dynamic>> answers,
+    required int timeTaken,
+  }) async {
+    return await dio.post('/api/challenge/submit', data: {
+      'challengeId': challengeId,
+      'answers': answers,
+      'timeTaken': timeTaken,
+    });
+  }
+
   // ── Multiplayer Battleground (Live Rooms) ───────────────────
   Future<Response> createBattlegroundRoom({int questionCount = 10, int timeLimitMinutes = 10}) async {
     return await dio.post('/api/battleground/create', data: {
@@ -613,12 +716,13 @@ class NeetApiClient {
 
   Future<Response> submitBattleground({
     required String battleId,
-    required Map<String, dynamic> answers,
+    required List<Map<String, dynamic>> answers,
     required int timeTaken,
   }) async {
     return await dio.post('/api/battleground/submit', data: {
       'battleId': battleId,
       'answers': answers,
+      'timeSpent': timeTaken,
       'timeTaken': timeTaken,
     });
   }

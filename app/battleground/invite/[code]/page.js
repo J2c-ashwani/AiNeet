@@ -1,11 +1,11 @@
-import { getSupabase } from '@/lib/supabase';
+import { getDb } from '@/lib/core/db';
 import { redirect } from 'next/navigation';
 
 export async function generateMetadata({ params }) {
-    const { code } = params;
+    const { code } = await params;
     
     // We fetch the battle to show who created it and how many questions
-    const supabase = getSupabase();
+    const supabase = await getDb();
     const { data: battle } = await supabase
         .from('battlegrounds')
         .select(`
@@ -55,9 +55,9 @@ export async function generateMetadata({ params }) {
     };
 }
 
-export default function BattlegroundInvitePage({ params }) {
+export default async function BattlegroundInvitePage({ params }) {
     // We immediately redirect them to the actual app where they can enter the code,
     // or we append it so the client handles auto-joining.
-    const { code } = params;
+    const { code } = await params;
     redirect(`/battleground?joinCode=${code}`);
 }

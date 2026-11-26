@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AppInstallPrompt from '@/components/AppInstallPrompt';
 import { useAuth } from '@/context/AuthContext';
-import { Card, Button, Input } from '@/components/ui';
+import { Card, Button, Input, Checkbox } from '@/components/ui';
 import { isInsideNativeApp, isMobileLikeBrowser } from '@/lib/platform';
 import { copyToClipboard } from '@/lib/utils/clipboard';
 import { openWhatsAppShare } from '@/lib/utils/whatsapp';
@@ -18,6 +18,7 @@ export default function ConfigureClient() {
     const [selectedTopics, setSelectedTopics] = useState([]);
     const [difficulty, setDifficulty] = useState('all');
     const [questionCount, setQuestionCount] = useState(20);
+    const [allowAiFill, setAllowAiFill] = useState(true);
     const [testType, setTestType] = useState(searchParams.get('type') || 'custom');
 
     // Yearly PYQ States
@@ -30,7 +31,6 @@ export default function ConfigureClient() {
     const { user } = useAuth();
     const [showLockModal, setShowLockModal] = useState(false);
     const [lockMessage, setLockMessage] = useState('');
-    const [showAppPromo, setShowAppPromo] = useState(false);
 
     useEffect(() => {
         fetch('/api/syllabus').then(r => r.json()).then(data => {
@@ -69,10 +69,6 @@ export default function ConfigureClient() {
             window.location.href = '/login?redirect=/test/configure';
             return;
         }
-        if (isMobileLikeBrowser() && !isInsideNativeApp()) {
-            setShowAppPromo(true);
-            return;
-        }
 
         setGenerating(true);
         setError('');
@@ -81,21 +77,26 @@ export default function ConfigureClient() {
             if (testType === 'adaptive') endpoint = '/api/tests/adaptive';
             if (testType === 'pyq') endpoint = '/api/tests/pyq';
 
-            // For custom tests, if they selected specific chapters, we only send those chapters
-            // so we don't accidentally restrict them by the 'subjects' filter if they mixed and matched.
-            const apiSubjects = (testType === 'custom' && selectedChapters.length > 0)
+            // Normalize UI types to API modes safely (all remain explicitly supported backend-side too)
+            const normalizedType = testType === 'yearly_pyq' ? 'yearly_pyq' : testType;
+            const normalizedDifficulty = difficulty === 'neet' ? 'all' : difficulty;
+
+            // For custom/topic/chapter tests, if specific chapters are chosen, do not over-constrain by broad subject list
+            const hasChapterScope = selectedChapters.length > 0;
+            const apiSubjects = (['custom', 'topic', 'chapter'].includes(testType) && hasChapterScope)
                 ? undefined
                 : (selectedSubjects.length > 0 ? selectedSubjects : syllabus.map(s => s.id));
 
             const payload = {
                 subjects: apiSubjects,
-                subjectId: testType === 'adaptive' ? selectedSubjects[0] : undefined,
+                subjectId: testType === 'adaptive' ? (selectedSubjects[0] || syllabus[0]?.id) : undefined,
                 chapters: selectedChapters.length > 0 ? selectedChapters : undefined,
                 topics: selectedTopics.length > 0 ? selectedTopics : undefined,
-                difficulty: (testType !== 'pyq' && testType !== 'yearly_pyq' && difficulty !== 'all') ? difficulty : undefined,
+                difficulty: (testType !== 'pyq' && testType !== 'yearly_pyq' && normalizedDifficulty !== 'all') ? normalizedDifficulty : undefined,
                 questionCount: (testType === 'mock' || testType === 'yearly_pyq') ? 180 : questionCount,
-                count: questionCount,
-                type: testType,
+                count: (testType === 'mock' || testType === 'yearly_pyq') ? 180 : questionCount,
+                type: normalizedType,
+                allowAiFill,
                 year: testType === 'yearly_pyq' ? selectedYear : undefined
             };
 
@@ -135,7 +136,9 @@ export default function ConfigureClient() {
 
     return (
         <div>
-            <AppInstallPrompt mode="hard" showModal={showAppPromo} onClose={() => setShowAppPromo(false)} />
+            {!isInsideNativeApp() && isMobileLikeBrowser() && (
+                <AppInstallPrompt mode="soft" />
+            )}
 
             <div className="page" style={{ maxWidth: 900 }}>
                 <div className="page-header">
@@ -274,8 +277,8 @@ export default function ConfigureClient() {
                             </Card>
                         )}
 
-                        {/* Topic Selection for Topic-wise test */}
-                        {testType === 'topic' && selectedChapters.length > 0 && (
+                        {/* Topic Selection */}
+                        {(testType === 'topic' || testType === 'custom') && selectedChapters.length > 0 && (
                             <Card style={{ marginBottom: 24, marginTop: 16 }}>
                                 <h3 style={{ marginBottom: 8, fontWeight: 800 }}>Select Specific Topics</h3>
                                 <p style={{ marginBottom: 24 }}>Choose the exact topics from your selected chapters.</p>
@@ -323,11 +326,15 @@ export default function ConfigureClient() {
                                             <div key={d} className={`option-card ${difficulty === d ? 'selected' : ''}`}
                                                 onClick={() => setDifficulty(d)} style={{ padding: '12px 16px' }}>
                                                 <span className={`difficulty-badge ${d}`}>
-                                                    {d === 'all' ? '🌟 All Levels' : d.charAt(0).toUpperCase() + d.slice(1)}
+                                                    {d === 'all' ? 'All Levels' : d === 'neet' ? 'Exam Standard Blend' : d.charAt(0).toUpperCase() + d.slice(1)}
                                                 </span>
                                             </div>
                                         ))}
                                     </div>
+                                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14, fontSize: '0.85rem', color: 'var(--text-secondary)', cursor: 'pointer' }}>
+                                        <Checkbox checked={allowAiFill} onChange={(e) => setAllowAiFill(e.target.checked)} />
+                                        <span>Fill syllabus shortfall using NCERT RAG AI if needed (never leaks unstudied chapters)</span>
+                                    </label>
                                 </Card>
                             )}
                             <Card>

@@ -8,6 +8,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'core/ad_service.dart';
 import 'v2/app.dart';
+import 'v2/core/api/api_client.dart';
 import 'v2/core/cache/offline_cache.dart';
 import 'v2/core/telemetry/frame_observer.dart';
 
@@ -68,6 +69,13 @@ void main() async {
               : const AndroidPlayIntegrityProvider(),
           providerApple: const AppleDeviceCheckProvider(),
         );
+        NeetApiClient.appCheckTokenProvider = () async {
+          try {
+            return await FirebaseAppCheck.instance.getToken();
+          } catch (_) {
+            return null;
+          }
+        };
       } catch (e) {
         debugPrint('⚠️ AppCheck init skipped: $e');
       }

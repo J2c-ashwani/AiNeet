@@ -316,7 +316,7 @@ function GuestLanding() {
 
             {/* App Download CTA */}
             <Card style={{ padding: 32, maxWidth: 600, margin: '0 auto' }}>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, margin: '0 0 8px' }}><Icon name="Star" size={16} /> Study seamlessly on mobile</h3>
+                <h3 style={{ fontSize: '1.25rem', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, margin: '0 0 8px' }}><Icon name="GraduationCap" size={20} color="#6366f1" /> Study seamlessly on mobile</h3>
                 <p style={{ color: 'var(--text-muted)', marginBottom: 24 }}>
                     Download the Android app for offline mode, camera OMR scanning, and daily push notification streaks.
                 </p>

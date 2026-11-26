@@ -7,8 +7,16 @@ import { getLevelFromXP } from '@/lib/scoring';
 export async function GET(request) {
     try {
         const supabase = await getDb();
+        const authHeader = request.headers.get('authorization') || '';
         const decoded = await getUserFromRequest(request);
-        if (!decoded) return NextResponse.json({ user: null });
+        if (!decoded) {
+            // Native mobile Bearer requests need an explicit 401 so Dio interceptor triggers refreshToken();
+            // unauthenticated browser requests without Authorization keep { user: null } for soft session checks.
+            if (authHeader.toLowerCase().startsWith('bearer ')) {
+                return NextResponse.json({ error: 'Session expired', user: null }, { status: 401 });
+            }
+            return NextResponse.json({ user: null });
+        }
 
         const { data: user } = await supabase
             .from('users')
@@ -59,8 +67,11 @@ export async function PUT(request) {
         if (targetYear) updates.target_year = targetYear;
         if (dailyGoal) updates.daily_goal = dailyGoal;
         if (password) {
-            // Update auth password
-            const { error: pwdError } = await supabase.auth.updateUser({ password });
+            if (typeof password !== 'string' || password.length < 8) {
+                return NextResponse.json({ error: 'Password must be at least 8 characters' }, { status: 400 });
+            }
+            // Service-role client must use auth.admin.updateUserById (auth.updateUser fails without cookie session)
+            const { error: pwdError } = await supabase.auth.admin.updateUserById(decoded.id, { password });
             if (pwdError) throw pwdError;
         }
 

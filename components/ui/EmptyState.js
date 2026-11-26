@@ -25,7 +25,7 @@ const EMPTY_CONFIGS = {
         headline:  'Every topper built from mistakes.',
         body:      'Take your first test to unlock your mistake notebook. Your weak areas will appear here for focused revision.',
         ctaLabel:  'Start Your First Test',
-        ctaHref:   '/test',
+        ctaHref:   '/test/configure',
     },
     leaderboard: {
         Icon:      Trophy,
@@ -33,7 +33,7 @@ const EMPTY_CONFIGS = {
         headline:  'Your rank is waiting.',
         body:      'Complete tests to appear on the leaderboard. Top performers get featured to their batch.',
         ctaLabel:  'Practice Now',
-        ctaHref:   '/practice',
+        ctaHref:   '/test/configure',
     },
     practice: {
         Icon:      BookOpen,
@@ -41,7 +41,7 @@ const EMPTY_CONFIGS = {
         headline:  'No practice sessions yet.',
         body:      'Start your first practice session to build mastery. Consistent daily practice is the NEET difference.',
         ctaLabel:  'Start Practicing',
-        ctaHref:   '/practice',
+        ctaHref:   '/test/configure',
     },
     tests: {
         Icon:      Zap,
@@ -49,7 +49,7 @@ const EMPTY_CONFIGS = {
         headline:  'No tests taken yet.',
         body:      'Full mock tests simulate real NEET conditions. Take your first test to benchmark your preparation.',
         ctaLabel:  'Take a Mock Test',
-        ctaHref:   '/test',
+        ctaHref:   '/test/configure',
     },
     analytics: {
         Icon:      BarChart2,
@@ -57,7 +57,7 @@ const EMPTY_CONFIGS = {
         headline:  'Your analytics will grow here.',
         body:      'After 3 tests, your subject-wise accuracy, speed trends, and weak areas will populate this dashboard.',
         ctaLabel:  'Take a Test',
-        ctaHref:   '/test',
+        ctaHref:   '/test/configure',
     },
     results: {
         Icon:      Target,

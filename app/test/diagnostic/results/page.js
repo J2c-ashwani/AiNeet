@@ -17,6 +17,7 @@ export default function DiagnosticResultsLock() {
     const [noResult, setNoResult] = useState(false);
     const router = useRouter();
     const { user } = useAuth(); // Detect if already logged in
+    const { share } = usePlatformShare();
 
     // 1. Ghost ID provision for Symmetrical Flywheel
     useEffect(() => {
@@ -71,7 +72,6 @@ export default function DiagnosticResultsLock() {
         const pct = 100 - result.percentile; // Inverse logic to show Top %
         const shareText = `Top ${pct}% in NEET ${result.weakestChapter} 🔥\n\nI just scored ${Math.round(result.accuracy)}% accuracy. Can you reach this level?\n\nTry -> ${shareUrl}`;
 
-        const { share } = usePlatformShare();
         await share({ title: 'NEET AI Assessment', text: shareText, url: shareUrl });
         setUnlocked(true);
     };
@@ -126,7 +126,7 @@ export default function DiagnosticResultsLock() {
 
                 {/* Peer Pressure Panel */}
                 <Card style={{ border: '1px solid var(--warning)', width: 280, padding: 24 }}>
-                    <div style={{ marginBottom: 8 }}><Icon name="Star" size={16} /></div>
+                    <div style={{ marginBottom: 8 }}><Icon name="Award" size={20} color="var(--warning)" /></div>
                     <h3 style={{ margin: 0, fontWeight: 800 }}>{result.performanceBand || 'Attempt review'}</h3>
                     <p style={{ margin: '8px 0 0', }}>This label is based on your answers in this diagnostic attempt.</p>
                 </Card>

@@ -12,13 +12,13 @@ class NativeLeaderboardScreen extends StatefulWidget {
 
 class _NativeLeaderboardScreenState extends State<NativeLeaderboardScreen> {
   final NeetApiClient _apiClient = NeetApiClient();
-  bool _isLoading = false;
+  bool _isLoading = true;
+  bool _hasError = false;
   List<Map<String, dynamic>> _leaderboard = [];
 
   @override
   void initState() {
     super.initState();
-    _setFallbackLeaderboard();
     _loadCachedLeaderboard();
     _loadLeaderboard();
   }
@@ -33,20 +33,18 @@ class _NativeLeaderboardScreenState extends State<NativeLeaderboardScreen> {
   void _applyLeaderboardData(Map<String, dynamic> data) {
     if (data['leaderboard'] is List) {
       final list = (data['leaderboard'] as List).whereType<Map<String, dynamic>>().toList();
-      if (list.isNotEmpty) {
-        setState(() {
-          _leaderboard = list;
-          _isLoading = false;
-        });
-        return;
-      }
-    }
-    if (_leaderboard.isEmpty) {
-      _setFallbackLeaderboard();
+      setState(() {
+        _leaderboard = list;
+        _isLoading = false;
+      });
     }
   }
 
   Future<void> _loadLeaderboard() async {
+    setState(() {
+      if (_leaderboard.isEmpty) _isLoading = true;
+      _hasError = false;
+    });
     try {
       final res = await _apiClient.getLeaderboard();
       if (mounted) {
@@ -54,8 +52,7 @@ class _NativeLeaderboardScreenState extends State<NativeLeaderboardScreen> {
           _isLoading = false;
           if (res.data != null && res.data is Map<String, dynamic>) {
             _applyLeaderboardData(res.data as Map<String, dynamic>);
-          } else {
-            if (_leaderboard.isEmpty) _setFallbackLeaderboard();
+            OfflineCacheService.cacheUserData('leaderboard', res.data, ttlSeconds: 1800);
           }
         });
       }
@@ -63,65 +60,10 @@ class _NativeLeaderboardScreenState extends State<NativeLeaderboardScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          if (_leaderboard.isEmpty) _setFallbackLeaderboard();
+          if (_leaderboard.isEmpty) _hasError = true;
         });
       }
     }
-  }
-
-  void _setFallbackLeaderboard() {
-    _leaderboard = [
-      {
-        'rank': 1,
-        'name': 'Aarav Sharma',
-        'xp': 4850,
-        'level': {'level': 9, 'name': 'NEET Prodigy'},
-        'streak': 28,
-        'testCount': 42,
-        'avgScore': 685,
-        'initial': 'A',
-      },
-      {
-        'rank': 2,
-        'name': 'Diya Patel',
-        'xp': 4320,
-        'level': {'level': 8, 'name': 'Master Scholar'},
-        'streak': 21,
-        'testCount': 38,
-        'avgScore': 662,
-        'initial': 'D',
-      },
-      {
-        'rank': 3,
-        'name': 'Rohan Iyer',
-        'xp': 3910,
-        'level': {'level': 7, 'name': 'Senior Scholar'},
-        'streak': 17,
-        'testCount': 34,
-        'avgScore': 640,
-        'initial': 'R',
-      },
-      {
-        'rank': 4,
-        'name': 'Ananya Reddy',
-        'xp': 3420,
-        'level': {'level': 6, 'name': 'Junior Scholar'},
-        'streak': 14,
-        'testCount': 29,
-        'avgScore': 615,
-        'initial': 'A',
-      },
-      {
-        'rank': 5,
-        'name': 'Kabir Verma',
-        'xp': 2980,
-        'level': {'level': 5, 'name': 'Dedicated Aspirant'},
-        'streak': 11,
-        'testCount': 25,
-        'avgScore': 590,
-        'initial': 'K',
-      },
-    ];
   }
 
   @override
@@ -146,7 +88,48 @@ class _NativeLeaderboardScreenState extends State<NativeLeaderboardScreen> {
           color: NeetTokens.accentPrimary,
           child: _isLoading && _leaderboard.isEmpty
               ? Center(child: CircularProgressIndicator(color: NeetTokens.accentGlow))
-              : ListView.builder(
+              : _leaderboard.isEmpty
+                  ? ListView(
+                      padding: const EdgeInsets.all(24),
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: NeetTokens.bgSecondary,
+                            borderRadius: BorderRadius.circular(NeetTokens.radiusLg),
+                            border: Border.all(color: NeetTokens.border),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                _hasError ? Icons.cloud_off_rounded : Icons.leaderboard_outlined,
+                                color: _hasError ? NeetTokens.warning : NeetTokens.accentPrimary,
+                                size: 42,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                _hasError ? 'Unable to Load Leaderboard' : 'No Rankings Yet',
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: NeetTokens.textPrimary),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _hasError
+                                    ? 'Could not reach the leaderboard server. Pull to refresh or tap Retry.'
+                                    : 'Complete tests to publish verified XP and appear on the live leaderboard.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 13, color: NeetTokens.textMuted, height: 1.4),
+                              ),
+                              const SizedBox(height: 16),
+                              OutlinedButton(
+                                onPressed: _loadLeaderboard,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  : ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: _leaderboard.length,
                   itemBuilder: (context, idx) {

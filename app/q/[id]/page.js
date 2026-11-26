@@ -1,5 +1,5 @@
 import { Icon } from '@/components/ui/Icon';
-import { getSupabase } from '@/lib/supabase';
+import { getDb } from '@/lib/core/db';
 import Link from 'next/link';
 import MathRenderer from '@/components/MathRenderer';
 import { TrustBadge } from '@/components/trust/TrustBadge';
@@ -28,11 +28,12 @@ function getTitleTemplate(id, cleanText, year, difficulty) {
 }
 
 export async function generateMetadata({ params }) {
-    const supabase = getSupabase();
+    const { id } = await params;
+    const supabase = await getDb();
     const { data: question } = await supabase
         .from('questions')
         .select(`*, topics(name), chapters(name)`)
-        .eq('id', params.id)
+        .eq('id', id)
         .single();
 
     if (!question) return { title: 'Question Not Found | AI NEET Coach' };
@@ -53,13 +54,14 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function QuestionPage({ params }) {
-    const supabase = getSupabase();
+    const { id } = await params;
+    const supabase = await getDb();
 
     // 1. Fetch main question
     const { data: question } = await supabase
         .from('questions')
         .select(`*, topics(name), chapters(name), subjects(name)`)
-        .eq('id', params.id)
+        .eq('id', id)
         .single();
 
     if (!question) {
@@ -73,7 +75,11 @@ export default async function QuestionPage({ params }) {
         else if (question.option_a) options = [question.option_a, question.option_b, question.option_c, question.option_d].filter(Boolean);
     } catch (e) { }
 
-    const correctAnswerText = options[question.correct_option - 1] || "Option " + question.correct_option;
+    const rawCorrect = String(question.correct_option ?? '').trim().toUpperCase();
+    const correctIndex = ['A', 'B', 'C', 'D'].includes(rawCorrect)
+        ? ['A', 'B', 'C', 'D'].indexOf(rawCorrect)
+        : (Number.parseInt(rawCorrect, 10) - 1);
+    const correctAnswerText = (correctIndex >= 0 && options[correctIndex]) || `Option ${rawCorrect || question.correct_option}`;
 
     // 2. Fetch Strategic Related Questions (Semantic Progression instead of random)
     const { data: relatedData } = await supabase
@@ -201,7 +207,7 @@ export default async function QuestionPage({ params }) {
                     {/* Options List ("Answer First" UI - Correct Answer Highlighted Immediately) */}
                     <div className="flex flex-col gap-3 space_mb_8">
                         {options.map((opt, idx) => {
-                            const isCorrect = (idx + 1) === question.correct_option;
+                            const isCorrect = idx === correctIndex;
                             return (
                             <div key={idx} className={`flex items-start gap-4 p-4 rounded-xl border transition-colors ${isCorrect ? 'bg-green-900/20 border-green-500/50' : 'border-gray-800 bg-gray-900/50 hover:border-gray-700'}`}>
                                 <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0 ${isCorrect ? 'bg-green-500 text-white shadow-[0_0_15px_rgba(34,197,94,0.3)]' : 'bg-gray-800 text-gray-400'}`}>
@@ -210,7 +216,7 @@ export default async function QuestionPage({ params }) {
                                 <div className={`pt-1 ${isCorrect ? 'text-green-50 font-medium' : 'text-gray-300'}`}>
                                     <MathRenderer>{opt}</MathRenderer>
                                 </div>
-                                {isCorrect && <div className="ml-auto tone_green_400 text-xs sm:text-sm font-bold surface_green_900_40 border line_green_500_30 space_px_3 space_py_1 radius_full whitespace-nowrap"><Icon name="Star" size={16} /> Correct Answer</div>}
+                                {isCorrect && <div className="ml-auto tone_green_400 text-xs sm:text-sm font-bold surface_green_900_40 border line_green_500_30 space_px_3 space_py_1 radius_full whitespace-nowrap"><Icon name="CheckCircle" size={16} /> Correct Answer</div>}
                             </div>
                         )})}
                     </div>
@@ -219,7 +225,7 @@ export default async function QuestionPage({ params }) {
                     <div className="space_mt_8 space_pt_8 border-t line_gray_800 relative">
                         <div className="flex items-center justify-between space_mb_4">
                             <h3 className="text-xl font-bold tone_white flex items-center gap-2 space_ma_0">
-                                <span className="text-2xl"><Icon name="Star" size={16} /></span> Step-by-Step Explanation
+                                <span className="text-2xl"><Icon name="BookOpen" size={18} /></span> Step-by-Step Explanation
                             </h3>
                             {(question.is_ai_generated === 1 || question.ai_confidence) && (
                                 <TrustBadge type="ai-confidence" meta={{ score: question.ai_confidence || 0.95 }} />
@@ -242,7 +248,7 @@ export default async function QuestionPage({ params }) {
                         ) : (
                             <div className="surface_gray_800_50 space_pa_6 radius_xl text-center border line_gray_700 border-dashed">
                                 <p className="tone_gray_400 space_mb_4">The AI is currently processing the detailed explanation for this specific question.</p>
-                                <a href={`/login?redirect=/q/${params.id}`} className="btn btn-secondary text-sm inline-block">
+                                <a href={`/login?redirect=/q/${id}`} className="btn btn-secondary text-sm inline-block">
                                     Login to Request Instant AI Sync
                                 </a>
                             </div>

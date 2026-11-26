@@ -1,6 +1,6 @@
 import { Icon } from '@/components/ui/Icon';
 import { notFound } from 'next/navigation';
-import { createSupabaseServerClient } from '@/utils/supabase/server';
+import { getDb } from '@/lib/core/db';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -11,10 +11,11 @@ import 'katex/dist/katex.min.css';
 export const revalidate = 86400;
 
 export async function generateMetadata({ params }) {
-    const supabase = await createSupabaseServerClient();
+    const { slug } = await params;
+    const supabase = await getDb();
     const { data: page } = await supabase.from('seo_pages')
         .select('title, meta_description')
-        .eq('slug', params.slug)
+        .eq('slug', slug)
         .single();
 
     if (!page) return {};
@@ -30,18 +31,19 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function DoubtSEOPage({ params }) {
-    const supabase = await createSupabaseServerClient();
+    const { slug } = await params;
+    const supabase = await getDb();
     const { data: page } = await supabase.from('seo_pages')
         .select('*')
-        .eq('slug', params.slug)
+        .eq('slug', slug)
         .single();
 
     if (!page) {
         notFound();
     }
 
-    // Increment impressions in background
-    supabase.rpc('increment_seo_impressions', { page_slug: params.slug }).then();
+    // Increment impressions safely in background without throwing during static render
+    supabase.rpc('increment_seo_impressions', { page_slug: slug }).then(() => {}).catch(() => {});
 
     return (
         <React.Fragment>

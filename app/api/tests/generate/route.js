@@ -7,6 +7,7 @@ import { randomUUID } from 'crypto';
 import { rateLimit } from '@/lib/rate-limit';
 import { validateArray, validateEnum, validatePositiveInt } from '@/lib/validate';
 import { isFeatureEnabled, requireFeatureEnabled } from '@/lib/feature-flags';
+import { generateRagGroundedQuestions } from '@/lib/rag_engine';
 
 export async function POST(request) {
     try {
@@ -22,16 +23,43 @@ export async function POST(request) {
 
         }
 
-        const { subjects, chapters, topics, difficulty, questionCount, type, year } = _body;
+        const {
+            subjects,
+            subject,
+            chapters,
+            topics,
+            topic,
+            difficulty,
+            questionCount,
+            type,
+            year,
+            allowAiFill,
+        } = _body;
+
+        const subjectList = Array.isArray(subjects)
+            ? subjects
+            : (typeof subject === 'string' && subject.trim() ? [subject.trim()] : null);
+        const topicList = Array.isArray(topics)
+            ? topics
+            : (typeof topic === 'string' && topic.trim() ? [topic.trim()] : null);
 
         // Input validation - expanded limits for multi-topic custom tests
         if (subjects && !validateArray(subjects, 20)) return NextResponse.json({ error: 'Invalid subjects (must be array, max 20)' }, { status: 400 });
         if (chapters && !validateArray(chapters, 200)) return NextResponse.json({ error: 'Invalid chapters (must be array, max 200)' }, { status: 400 });
         if (topics && !validateArray(topics, 500)) return NextResponse.json({ error: 'Invalid topics (must be array, max 500)' }, { status: 400 });
         if (questionCount && validatePositiveInt(questionCount, 1, 200) === false) return NextResponse.json({ error: 'questionCount must be 1–200' }, { status: 400 });
-        if (type && !validateEnum(type, ['custom', 'mock', 'chapter', 'ai_generated', 'pyq', 'yearly_pyq'])) return NextResponse.json({ error: 'Invalid test type' }, { status: 400 });
-        if (difficulty && !validateEnum(difficulty, ['easy', 'medium', 'hard', 'all'])) return NextResponse.json({ error: 'Invalid difficulty' }, { status: 400 });
+        if (type && !validateEnum(type, ['custom', 'topic', 'practice', 'mock', 'chapter', 'ai_generated', 'pyq', 'yearly_pyq'])) {
+            return NextResponse.json({ error: 'Invalid test type' }, { status: 400 });
+        }
+        if (difficulty && !validateEnum(difficulty, ['easy', 'medium', 'hard', 'all', 'neet', 'mixed'])) {
+            return NextResponse.json({ error: 'Invalid difficulty' }, { status: 400 });
+        }
         if (year && typeof year !== 'string') return NextResponse.json({ error: 'Invalid year format' }, { status: 400 });
+
+        const canonicalType = (type === 'topic' || type === 'practice') ? 'custom' : (type || 'custom');
+        const effectiveDifficulty = (!difficulty || difficulty === 'all' || difficulty === 'neet' || difficulty === 'mixed')
+            ? 'all'
+            : difficulty;
 
         // Rate Limiting (20 req/hour per User)
         const rateKey = decoded ? `user:${decoded.id}:gen` : `ip:${request.headers.get('x-forwarded-for')}:gen`;
@@ -41,8 +69,12 @@ export async function POST(request) {
         }
 
         // GROWTH ENGINE: Free trial mock + referral unlock
-        if (type === 'mock') {
-            const isPrivileged = decoded.plan_type === 'pro' || decoded.plan_type === 'plus' || decoded.subscription_tier === 'pro';
+        if (canonicalType === 'mock') {
+            const isPrivileged = decoded.plan_type === 'pro'
+                || decoded.plan_type === 'plus'
+                || decoded.plan_type === 'premium'
+                || decoded.subscription_tier === 'pro'
+                || decoded.subscription_tier === 'premium';
             if (!isPrivileged) {
                 const { count: mocksAttempted } = await supabase
                     .from('tests')
@@ -68,7 +100,7 @@ export async function POST(request) {
         }
 
         // MONETIZATION: Usage Limit Check
-        if (decoded && type === 'ai_generated') {
+        if (decoded && canonicalType === 'ai_generated') {
             const featureDisabled = await requireFeatureEnabled('ai_generation');
             if (featureDisabled) return featureDisabled;
 
@@ -82,8 +114,8 @@ export async function POST(request) {
 
         let limit = questionCount;
         if (!limit) {
-            if (type === 'mock' || type === 'yearly_pyq') limit = 180;
-            else if (type === 'chapter') limit = 30;
+            if (canonicalType === 'mock' || canonicalType === 'yearly_pyq') limit = 180;
+            else if (canonicalType === 'chapter') limit = 30;
             else limit = 20;
         }
 
@@ -94,56 +126,107 @@ export async function POST(request) {
             1: 1, 2: 2, 3: 3
         };
 
-        const normalizedSubjectIds = (subjects && subjects.length > 0)
-            ? subjects.map(s => SUBJECT_MAP[String(s).toLowerCase()] || Number(s)).filter(id => !isNaN(id) && id > 0)
-            : null;
+        const normalizedSubjectIds = (subjectList && subjectList.length > 0)
+            ? subjectList.map(s => SUBJECT_MAP[String(s).toLowerCase()] || Number(s)).filter(id => Number.isInteger(id) && id > 0)
+            : [];
 
-        const normalizedChapterIds = (chapters && chapters.length > 0)
-            ? chapters.map(c => Number(c)).filter(id => !isNaN(id) && id > 0)
-            : null;
+        // Normalize chapters (supports integer IDs AND chapter name strings)
+        const normalizedChapterIds = [];
+        const chapterNameQueries = [];
+        if (chapters && chapters.length > 0) {
+            for (const c of chapters) {
+                const n = Number(c);
+                if (Number.isInteger(n) && n > 0) normalizedChapterIds.push(n);
+                else if (typeof c === 'string' && c.trim().length > 1) chapterNameQueries.push(c.trim());
+            }
+        }
+        if (chapterNameQueries.length > 0) {
+            const { data: allChaps } = await supabase.from('chapters').select('id, name');
+            if (allChaps?.length) {
+                for (const nameQ of chapterNameQueries) {
+                    const lower = nameQ.toLowerCase();
+                    const hit = allChaps.find(c => c.name.toLowerCase() === lower || c.name.toLowerCase().includes(lower));
+                    if (hit && !normalizedChapterIds.includes(hit.id)) normalizedChapterIds.push(hit.id);
+                }
+            }
+        }
 
-        const normalizedTopicIds = (topics && topics.length > 0)
-            ? topics.map(t => Number(t)).filter(id => !isNaN(id) && id > 0)
-            : null;
+        // Normalize topics (supports integer IDs AND topic name strings e.g. from "Practice Weak Area")
+        const normalizedTopicIds = [];
+        const topicNameQueries = [];
+        if (topicList && topicList.length > 0) {
+            for (const t of topicList) {
+                const n = Number(t);
+                if (Number.isInteger(n) && n > 0) normalizedTopicIds.push(n);
+                else if (typeof t === 'string' && t.trim().length > 1) topicNameQueries.push(t.trim());
+            }
+        }
+        if (topicNameQueries.length > 0) {
+            const { data: allTopics } = await supabase.from('topics').select('id, name');
+            if (allTopics?.length) {
+                for (const nameQ of topicNameQueries) {
+                    const lower = nameQ.toLowerCase();
+                    const hit = allTopics.find(t => t.name.toLowerCase() === lower || t.name.toLowerCase().includes(lower) || lower.includes(t.name.toLowerCase()));
+                    if (hit && !normalizedTopicIds.includes(hit.id)) normalizedTopicIds.push(hit.id);
+                }
+            }
+        }
 
         // Build Supabase Query
-        let queryBuilder = supabase.from('questions').select('*');
+        let queryBuilder = supabase.from('questions').select('*, subjects(name)');
 
         // Hierarchy priority: topics -> chapters -> subjects
-        if (normalizedTopicIds && normalizedTopicIds.length > 0 && type !== 'yearly_pyq') {
+        if (normalizedTopicIds.length > 0 && canonicalType !== 'yearly_pyq') {
             queryBuilder = queryBuilder.in('topic_id', normalizedTopicIds);
-        } else if (normalizedChapterIds && normalizedChapterIds.length > 0 && type !== 'yearly_pyq') {
+        } else if (normalizedChapterIds.length > 0 && canonicalType !== 'yearly_pyq') {
             queryBuilder = queryBuilder.in('chapter_id', normalizedChapterIds);
-        } else if (normalizedSubjectIds && normalizedSubjectIds.length > 0 && type !== 'yearly_pyq') {
+        } else if (normalizedSubjectIds.length > 0 && canonicalType !== 'yearly_pyq') {
             queryBuilder = queryBuilder.in('subject_id', normalizedSubjectIds);
         }
 
-        if (difficulty && difficulty !== 'all' && type !== 'yearly_pyq') {
-            queryBuilder = queryBuilder.eq('difficulty', difficulty);
+        if (effectiveDifficulty !== 'all' && canonicalType !== 'yearly_pyq') {
+            queryBuilder = queryBuilder.eq('difficulty', effectiveDifficulty);
         }
-        if (type === 'yearly_pyq' && year) {
+        if (canonicalType === 'yearly_pyq' && year) {
             queryBuilder = queryBuilder.ilike('year_asked', `%${year}%`);
             queryBuilder = queryBuilder.eq('is_pyq', 1);
         }
-        if (type === 'pyq') {
+        if (canonicalType === 'pyq') {
             queryBuilder = queryBuilder.eq('is_pyq', 1);
         }
 
-        // Fetch pool of matching questions
-        const { data: fetchQuestions, error } = await queryBuilder.limit(1000);
-        if (error) throw error;
+        let questions = [];
+        if (canonicalType === 'ai_generated') {
+            const ragQuestions = await generateRagGroundedQuestions({
+                supabase,
+                topicIds: normalizedTopicIds,
+                chapterIds: normalizedChapterIds,
+                subjectNames: subjectList || [],
+                count: Math.min(limit, 15),
+                difficulty: effectiveDifficulty,
+            });
+            questions.push(...ragQuestions);
+        }
 
-        // Shuffle
-        let questions = (fetchQuestions || []).sort(() => Math.random() - 0.5).slice(0, limit);
+        if (questions.length < limit) {
+            const { data: fetchQuestions, error } = await queryBuilder.limit(1000);
+            if (error) throw error;
+            const existingIds = new Set(questions.map(q => q.id));
+            const shuffled = (fetchQuestions || [])
+                .filter(q => !existingIds.has(q.id))
+                .sort(() => Math.random() - 0.5)
+                .slice(0, limit - questions.length);
+            questions.push(...shuffled);
+        }
 
-        // Gap filling if pool has fewer questions than requested limit
+        // Scoped gap-filling ONLY (never silently pad partial-syllabus tests with unstudied chapters/subjects)
+        const hasScopedSelection = normalizedTopicIds.length > 0 || normalizedChapterIds.length > 0 || normalizedSubjectIds.length > 0;
         if (questions.length < limit) {
             const extraNeeded = limit - questions.length;
             const existingIds = questions.map(q => q.id);
 
-            if (type === 'yearly_pyq') {
-                console.log(`[yearly_pyq] Insufficient questions for ${year} (Found ${questions.length}, Needed ${limit}). Filling gap with ${extraNeeded} random PYQs...`);
-                let gapQuery = supabase.from('questions').select('*').eq('is_pyq', 1);
+            if (canonicalType === 'yearly_pyq') {
+                let gapQuery = supabase.from('questions').select('*, subjects(name)').eq('is_pyq', 1);
                 if (existingIds.length > 0) {
                     gapQuery = gapQuery.not('id', 'in', `(${existingIds.join(',')})`);
                 }
@@ -153,27 +236,41 @@ export async function POST(request) {
                     questions.push(...gapQuestions);
                 }
             } else {
-                // First try filling gap from parent chapters or subjects
-                let gapQuery = supabase.from('questions').select('*');
-                if (existingIds.length > 0) {
-                    gapQuery = gapQuery.not('id', 'in', `(${existingIds.join(',')})`);
-                }
-                if (normalizedChapterIds && normalizedChapterIds.length > 0) {
-                    gapQuery = gapQuery.in('chapter_id', normalizedChapterIds);
-                } else if (normalizedSubjectIds && normalizedSubjectIds.length > 0) {
-                    gapQuery = gapQuery.in('subject_id', normalizedSubjectIds);
-                }
-                const { data: gapFromCategory } = await gapQuery.limit(1000);
-                if (gapFromCategory && gapFromCategory.length > 0) {
-                    const extra = gapFromCategory.sort(() => Math.random() - 0.5).slice(0, extraNeeded);
-                    questions.push(...extra);
+                // Step 1: Relax only difficulty within the exact selected scope
+                if (effectiveDifficulty !== 'all') {
+                    let relaxedQuery = supabase.from('questions').select('*, subjects(name)');
+                    if (existingIds.length > 0) relaxedQuery = relaxedQuery.not('id', 'in', `(${existingIds.join(',')})`);
+                    if (normalizedTopicIds.length > 0) relaxedQuery = relaxedQuery.in('topic_id', normalizedTopicIds);
+                    else if (normalizedChapterIds.length > 0) relaxedQuery = relaxedQuery.in('chapter_id', normalizedChapterIds);
+                    else if (normalizedSubjectIds.length > 0) relaxedQuery = relaxedQuery.in('subject_id', normalizedSubjectIds);
+
+                    const { data: relaxedData } = await relaxedQuery.limit(500);
+                    if (relaxedData && relaxedData.length > 0) {
+                        questions.push(...relaxedData.sort(() => Math.random() - 0.5).slice(0, limit - questions.length));
+                    }
                 }
 
-                // If still short, fill from general questions pool
-                if (questions.length < limit) {
+                // Step 2: Explicit opt-in NCERT RAG fill on studied scope
+                if (questions.length < limit && allowAiFill === true) {
+                    const aiEnabled = await isFeatureEnabled('ai_generation');
+                    if (aiEnabled) {
+                        const ragExtra = await generateRagGroundedQuestions({
+                            supabase,
+                            topicIds: normalizedTopicIds,
+                            chapterIds: normalizedChapterIds,
+                            subjectNames: subjectList || [],
+                            count: Math.min(limit - questions.length, 10),
+                            difficulty: effectiveDifficulty,
+                        });
+                        questions.push(...ragExtra);
+                    }
+                }
+
+                // Step 3: Broad fill ONLY when user requested an unscoped full-syllabus mock/custom test
+                if (questions.length < limit && !hasScopedSelection) {
                     const remainingGap = limit - questions.length;
                     const allExistingIds = questions.map(q => q.id);
-                    let broadGapQuery = supabase.from('questions').select('*');
+                    let broadGapQuery = supabase.from('questions').select('*, subjects(name)');
                     if (allExistingIds.length > 0) {
                         broadGapQuery = broadGapQuery.not('id', 'in', `(${allExistingIds.join(',')})`);
                     }
@@ -186,11 +283,31 @@ export async function POST(request) {
             }
         }
 
+        if (questions.length === 0) {
+            return NextResponse.json({
+                error: 'No verified questions found for your exact selected topics yet. Select more topics, pick the chapter, or enable AI NCERT generation.'
+            }, { status: 404 });
+        }
+
         const testId = randomUUID();
         const totalMarks = questions.length * 4;
-        const config = JSON.stringify({ subjects, chapters, topics, difficulty, questionCount: questions.length, type });
+        const shortfall = questions.length < limit ? {
+            requested: limit,
+            returned: questions.length,
+            scopedToStudiedSyllabus: hasScopedSelection,
+            canAiFill: hasScopedSelection,
+            message: `Included ${questions.length} verified questions strictly from your studied selection (${limit} requested). Unstudied chapters were NOT added.`,
+        } : null;
+        const config = JSON.stringify({
+            subjects: subjectList,
+            chapters: normalizedChapterIds,
+            topics: normalizedTopicIds,
+            difficulty: effectiveDifficulty,
+            questionCount: questions.length,
+            type: canonicalType,
+        });
 
-        const timeLimitSeconds = type === 'mock' ? 10800 : questions.length * 90;
+        const timeLimitSeconds = canonicalType === 'mock' ? 10800 : questions.length * 90;
         const now = new Date();
         const startedAt = now.toISOString();
         const expiresAt = new Date(now.getTime() + timeLimitSeconds * 1000).toISOString();
@@ -198,7 +315,7 @@ export async function POST(request) {
         await safeInsert('tests', {
             id: testId,
             user_id: decoded.id,
-            type: type || 'custom',
+            type: canonicalType,
             config_json: config,
             total_questions: questions.length,
             total_marks: totalMarks,
@@ -210,22 +327,40 @@ export async function POST(request) {
             eventType: 'test_generated',
             userId: decoded.id,
             testId,
-            payload: { type, questionCount: questions.length, timeLimitSeconds },
+            payload: { type: canonicalType, questionCount: questions.length, timeLimitSeconds },
             sourceRoute: '/api/tests/generate'
         });
 
+        const SUBJECT_NAMES = { 1: 'Physics', 2: 'Chemistry', 3: 'Biology' };
         const clientQuestions = questions.map((q, idx) => ({
-            id: q.id, index: idx + 1, text: q.text,
-            option_a: q.option_a, option_b: q.option_b, option_c: q.option_c, option_d: q.option_d,
-            difficulty: q.difficulty, subject_id: q.subject_id, chapter_id: q.chapter_id,
-            is_ai_generated: q.is_ai_generated // Pass flag to UI
+            id: q.id,
+            index: idx + 1,
+            text: q.text,
+            option_a: q.option_a,
+            option_b: q.option_b,
+            option_c: q.option_c,
+            option_d: q.option_d,
+            difficulty: q.difficulty,
+            subject: q.subjects?.name || SUBJECT_NAMES[q.subject_id] || 'Science',
+            subject_id: q.subject_id,
+            chapter_id: q.chapter_id,
+            topic_id: q.topic_id,
+            year_asked: q.year_asked,
+            is_ai_generated: q.is_ai_generated ? 1 : 0,
+            ncert_reference: q.ncert_reference || null,
         }));
 
         return NextResponse.json({
-            testId, questions: clientQuestions, totalQuestions: questions.length,
-            totalMarks, type: type || 'custom',
+            testId,
+            questions: clientQuestions,
+            totalQuestions: questions.length,
+            requestedQuestions: limit,
+            totalMarks,
+            type: canonicalType,
+            shortfall,
             timeLimit: timeLimitSeconds,
-            startedAt, expiresAt
+            startedAt,
+            expiresAt
         });
     } catch (error) {
         console.error('Test generation error:', error);

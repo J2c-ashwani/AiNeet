@@ -128,18 +128,19 @@ export default function AppInstallPrompt({ mode = 'soft', triggerLevel = 'always
         );
     }
 
-    // Soft banner
+    // Soft banner — positioned cleanly above mobile BottomNav so tab navigation stays unobstructed
     return (
         <div style={{
             position: 'fixed',
-            bottom: 0,
-            left: 0,
-            right: 0,
-            zIndex: 9999,
-            background: 'var(--bg-glass)',
-            borderTop: '1px solid var(--border-focus)',
+            bottom: 'calc(68px + env(safe-area-inset-bottom, 0px))',
+            left: 12,
+            right: 12,
+            zIndex: 450,
+            borderRadius: 16,
+            background: 'rgba(15, 23, 42, 0.94)',
+            border: '1px solid var(--border-focus)',
             padding: '12px 16px',
-            boxShadow: '0 -10px 30px rgba(0,0,0,0.6)',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.6)',
             backdropFilter: 'blur(12px)'
         }}>
             <div style={{ maxWidth: 900, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>

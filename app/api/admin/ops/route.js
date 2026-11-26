@@ -20,7 +20,7 @@ export const GET = withApiRoute(async () => {
     let circuitStates = {};
     try {
         const { getCircuitStates } = await import('@/lib/circuit-breaker');
-        circuitStates = getCircuitStates();
+        circuitStates = await getCircuitStates();
     } catch (e) {
         circuitStates = { gemini: 'UNKNOWN', groq: 'UNKNOWN', openrouter: 'UNKNOWN' };
     }

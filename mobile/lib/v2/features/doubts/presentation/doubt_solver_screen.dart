@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import '../../../core/constants/tokens.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/widgets/neet_math_text.dart';
 
 class NativeDoubtSolverScreen extends StatefulWidget {
   const NativeDoubtSolverScreen({super.key});
@@ -40,7 +41,15 @@ class _NativeDoubtSolverScreenState extends State<NativeDoubtSolverScreen> {
       if (res.statusCode == 200 && res.data != null && mounted) {
         final answer = res.data['solution'] ?? res.data['answer'] ?? res.data['text'] ?? 'Solution provided.';
         setState(() {
-          _chatHistory.add({'sender': 'ai', 'message': answer.toString(), 'isError': false});
+          _chatHistory.add({
+            'sender': 'ai',
+            'message': answer.toString(),
+            'isError': false,
+            'ncertGrounded': res.data['ncertGrounded'] == true,
+            'trustBadge': res.data['trustBadge'],
+            'sourceChunks': res.data['sourceChunks'] ?? [],
+            'confidenceScore': res.data['confidenceScore'],
+          });
           _isSolving = false;
         });
         NeetTokens.hapticSuccess();
@@ -65,11 +74,11 @@ class _NativeDoubtSolverScreenState extends State<NativeDoubtSolverScreen> {
     }
   }
 
-  Future<void> _handleCameraCapture() async {
+  Future<void> _handleImagePick(ImageSource source) async {
     NeetTokens.hapticLight();
     try {
       final XFile? image = await _picker.pickImage(
-        source: ImageSource.camera,
+        source: source,
         imageQuality: 92,
         maxWidth: 2400,
       );
@@ -80,7 +89,14 @@ class _NativeDoubtSolverScreenState extends State<NativeDoubtSolverScreen> {
         _handleAskDoubt(imageBase64: base64String, imagePath: image.path, mimeType: mimeType);
       }
     } catch (e) {
-      // Handle camera error gracefully if needed
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not access ${source == ImageSource.camera ? 'camera' : 'gallery'}: check app permissions.'),
+            backgroundColor: NeetTokens.error,
+          ),
+        );
+      }
     }
   }
 
@@ -220,13 +236,74 @@ class _NativeDoubtSolverScreenState extends State<NativeDoubtSolverScreen> {
                                       ),
                                     ),
                                   ),
+                                if (!isUser && !isError && (chat['ncertGrounded'] == true || (chat['sourceChunks'] is List && (chat['sourceChunks'] as List).isNotEmpty)))
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8.0),
+                                    child: Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: NeetTokens.biologyColor.withValues(alpha: 0.16),
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(color: NeetTokens.biologyColor.withValues(alpha: 0.35)),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(Icons.verified_outlined, size: 12, color: NeetTokens.biologyColor),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                chat['trustBadge'] is Map && chat['trustBadge']['show'] == true
+                                                    ? '${chat['trustBadge']['label']} • ${chat['trustBadge']['similarity']}%'
+                                                    : 'NCERT Referenced',
+                                                style: const TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: NeetTokens.biologyColor,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 if (chat['message']?.isNotEmpty == true)
-                                  Text(
+                                  NeetMathText(
                                     chat['message'] ?? '',
                                     style: TextStyle(
                                       fontSize: 14,
                                       color: isUser ? Colors.white : NeetTokens.textPrimary,
-                                      height: 1.4,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                if (!isUser && chat['sourceChunks'] is List && (chat['sourceChunks'] as List).isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 10),
+                                    child: ExpansionTile(
+                                      tilePadding: EdgeInsets.zero,
+                                      dense: true,
+                                      title: Text(
+                                        'NCERT Sources (${(chat['sourceChunks'] as List).length})',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: NeetTokens.accentPrimary,
+                                        ),
+                                      ),
+                                      children: (chat['sourceChunks'] as List).map<Widget>((chunk) {
+                                        final c = Map<String, dynamic>.from(chunk as Map);
+                                        return Padding(
+                                          padding: const EdgeInsets.only(bottom: 6),
+                                          child: Text(
+                                            '• ${c['chapterTitle'] ?? 'NCERT'}${c['pageNumber'] != null ? ' (p.${c['pageNumber']})' : ''}: ${c['excerpt'] ?? ''}',
+                                            style: const TextStyle(fontSize: 11, color: NeetTokens.textMuted, height: 1.3),
+                                          ),
+                                        );
+                                      }).toList(),
                                     ),
                                   ),
                               ],
@@ -277,7 +354,16 @@ class _NativeDoubtSolverScreenState extends State<NativeDoubtSolverScreen> {
                       Icons.camera_alt_outlined,
                       color: NeetTokens.chemistryColor,
                     ),
-                    onPressed: _handleCameraCapture,
+                    tooltip: 'Take photo',
+                    onPressed: () => _handleImagePick(ImageSource.camera),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      Icons.photo_library_outlined,
+                      color: NeetTokens.physicsColor,
+                    ),
+                    tooltip: 'Upload from gallery',
+                    onPressed: () => _handleImagePick(ImageSource.gallery),
                   ),
                   Expanded(
                     child: TextField(

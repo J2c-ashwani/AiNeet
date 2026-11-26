@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSupabase } from '@/lib/supabase';
+import { getDb } from '@/lib/core/db';
 
 export const dynamic = 'force-dynamic'; // Prevent static caching
 
@@ -31,7 +31,7 @@ export async function GET() {
 
         // Select only the ID to keep the query fast. Fetch all questions.
         // We will paginate through Supabase to get all IDs if it exceeds 1000 limit.
-        const supabase = getSupabase();
+        const supabase = await getDb();
         let questions = [];
         let hasMore = true;
         let page = 0;

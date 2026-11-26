@@ -98,7 +98,7 @@ export default function BlueprintPageContent() {
         })
         .sort((a, b) => b.total - a.total);
 
-    const maxQ = Math.max(...processedChapters.map(c => Math.max(...Object.values(c.yearData))));
+    const maxQ = Math.max(1, ...processedChapters.map(c => Math.max(0, ...Object.values(c.yearData || {}))));
 
     const toggleChapter = (chapter) => {
         setExpandedChapters(prev => ({ ...prev, [chapter]: !prev[chapter] }));
@@ -114,24 +114,26 @@ export default function BlueprintPageContent() {
                 </div>
 
                 {/* View Type Toggle */}
-                <div style={{ display: 'flex', gap: 4, padding: 6, width: 'fit-content', margin: '0 0 24px 0' }}>
+                <div style={{ display: 'flex', gap: 8, padding: 6, width: 'fit-content', margin: '0 0 24px 0', background: 'var(--bg-glass)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
                     <Button
+                        variant={viewType === 'topic' ? 'primary' : 'ghost'}
                         onClick={() => setViewType('topic')}
                         style={{
                             padding: '8px 24px', fontWeight: 600,
-                            background: viewType === 'topic' ? 'var(--text-primary)' : 'transparent',
-                            color: viewType === 'topic' ? 'var(--text-primary)' : 'var(--text-primary)',
+                            background: viewType === 'topic' ? 'var(--accent-primary)' : 'transparent',
+                            color: viewType === 'topic' ? 'var(--text-primary)' : 'var(--text-secondary)',
                             border: 'none', cursor: 'pointer', transition: 'all 0.2s'
                         }}
                     >
                         Topic-wise (2021-2024)
                     </Button>
                     <Button
+                        variant={viewType === 'chapter' ? 'primary' : 'ghost'}
                         onClick={() => setViewType('chapter')}
                         style={{
                             padding: '8px 24px', fontWeight: 600,
-                            background: viewType === 'chapter' ? 'var(--text-primary)' : 'transparent',
-                            color: viewType === 'chapter' ? 'var(--text-primary)' : 'var(--text-primary)',
+                            background: viewType === 'chapter' ? 'var(--accent-primary)' : 'transparent',
+                            color: viewType === 'chapter' ? 'var(--text-primary)' : 'var(--text-secondary)',
                             border: 'none', cursor: 'pointer', transition: 'all 0.2s'
                         }}
                     >

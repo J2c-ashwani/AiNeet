@@ -43,31 +43,20 @@ export async function POST(request) {
         // The remote kill switch must be able to force a pure-DB diagnostic during AI quota incidents.
         const aiEnabled = await isFeatureEnabled('ai_generation');
         if (aiEnabled) {
-            console.log('[ACQUISITION FUNNEL] Generating 3 Dynamic Biology AI Questions...');
+            console.log('[ACQUISITION FUNNEL] Generating 3 Dynamic Biology RAG Questions...');
             try {
-                const { generateInstantQuestions } = await import('@/lib/rag_engine');
-                const { verifyQuestion } = await import('@/lib/ai_verifier');
-
-                // Generate exact 3, verify rapidly
-                const aiQuestions = await generateInstantQuestions('NEET High Yield Biology', 3);
-                for (let q of aiQuestions) {
-                    const verification = await verifyQuestion(q, q.source_context || '');
-                    if (verification.verification_status !== 'rejected') {
-                        q.correct_option = verification.verified_answer || q.correct_option;
-
-                        await safeInsert('questions', {
-                            id: q.id, text: q.text, option_a: q.option_a, option_b: q.option_b,
-                            option_c: q.option_c, option_d: q.option_d, correct_option: q.correct_option,
-                            difficulty: 'medium', subject_id: 3, is_ai_generated: 1
-                        }, {
-                            route: '/api/tests/diagnostic/generate',
-                        });
-
-                        questions.push(q);
-                    }
+                const { generateRagGroundedQuestions } = await import('@/lib/rag_engine');
+                const ragQuestions = await generateRagGroundedQuestions({
+                    supabase,
+                    subjectNames: ['Biology'],
+                    count: 3,
+                    difficulty: 'medium',
+                });
+                if (Array.isArray(ragQuestions) && ragQuestions.length > 0) {
+                    questions.push(...ragQuestions);
                 }
             } catch (llmErr) {
-                console.error('[ACQUISITION FUNNEL] LLM failed, substituting purely from DB pool');
+                console.error('[ACQUISITION FUNNEL] RAG generation failed, substituting from DB pool:', llmErr?.message);
             }
         } else {
             console.warn('[ACQUISITION FUNNEL] AI generation disabled by feature flag, using DB-only diagnostic');

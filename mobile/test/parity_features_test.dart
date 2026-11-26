@@ -64,16 +64,18 @@ void main() {
       expect(find.text('Year-wise PYQ'), findsOneWidget);
       expect(find.text('Full Mock Test'), findsOneWidget);
 
-      // Verify Subjects
-      expect(find.text('Physics'), findsOneWidget);
-      expect(find.text('Chemistry'), findsOneWidget);
-      expect(find.text('Biology'), findsOneWidget);
+      // Verify Subjects (card + syllabus accordion header both display subject names)
+      expect(find.text('Physics'), findsWidgets);
+      expect(find.text('Chemistry'), findsWidgets);
+      expect(find.text('Biology'), findsWidgets);
 
-      // Verify Difficulties
-      expect(find.text('All Difficulties'), findsOneWidget);
+      // Verify Difficulties & Syllabus Fallbacks
+      expect(find.text('All Levels'), findsOneWidget);
       expect(find.text('Easy'), findsOneWidget);
       expect(find.text('Medium'), findsOneWidget);
       expect(find.text('Hard'), findsOneWidget);
+      expect(find.text('Fill Shortfall with NCERT AI'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
 
       // Clean up async timers
       await tester.pump(const Duration(seconds: 1));

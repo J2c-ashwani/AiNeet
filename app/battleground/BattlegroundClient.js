@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { copyToClipboard } from '@/lib/utils/clipboard';
 import { openWhatsAppShare } from '@/lib/utils/whatsapp';
 import { Card, Button, Badge, Input } from '@/components/ui';
+import MathRenderer from '@/components/MathRenderer';
 
 export default function BattlegroundPageContent() {
     const router = useRouter();
@@ -189,7 +190,7 @@ export default function BattlegroundPageContent() {
 
     if (!user) return (
         <div className="bg-guest-wrapper">
-            <div className="bg-guest-icon"><Icon name="Star" size={16} /></div>
+            <div className="bg-guest-icon"><Icon name="Trophy" size={28} /></div>
             <h2 className="bg-guest-title">Join the Battleground</h2>
             <p className="bg-guest-desc">Sign in to create and join live NEET battles with other aspirants.</p>
             <a href="/login" className="bg-guest-cta">Sign In to Battle</a>
@@ -202,7 +203,7 @@ export default function BattlegroundPageContent() {
             
             <div className="page bg-home-wrapper">
                 <div className="page-header bg-home-header">
-                    <h1 className="page-title"><Icon name="Star" size={16} /> NEET Battleground</h1>
+                    <h1 className="page-title"><Icon name="Trophy" size={22} /> NEET Battleground</h1>
                     <p className="page-subtitle">Challenge up to 200 students. Same questions. Same timer. Highest scorer wins.</p>
                 </div>
 
@@ -210,7 +211,7 @@ export default function BattlegroundPageContent() {
 
                 <div className="grid grid-2 gap-6">
                     <Card className="bg-home-card">
-                        <div className="bg-home-icon"><Icon name="Star" size={16} /></div>
+                        <div className="bg-home-icon"><Icon name="Zap" size={22} /></div>
                         <h2 className="bg-home-card-title">Create a Battle</h2>
                         <p className="text-muted text-sm bg-home-card-desc">Generate 20 questions and share the invite code with your friends</p>
                         <Button variant="primary" onClick={handleCreate} disabled={creating} className="bg-home-btn">
@@ -219,7 +220,7 @@ export default function BattlegroundPageContent() {
                     </Card>
 
                     <Card className="bg-home-card">
-                        <div className="bg-home-icon"><Icon name="Star" size={16} /></div>
+                        <div className="bg-home-icon"><Icon name="Target" size={22} /></div>
                         <h2 className="bg-home-card-title">Join a Battle</h2>
                         <p className="text-muted text-sm bg-home-card-desc">Enter the 6-character invite code shared by a friend</p>
                         <Input
@@ -242,7 +243,7 @@ export default function BattlegroundPageContent() {
         <div>
             
             <div className="page bg-lobby-wrapper">
-                <div className="bg-lobby-icon"><Icon name="Star" size={16} /></div>
+                <div className="bg-lobby-icon"><Icon name="Zap" size={24} /></div>
                 <h1 className="bg-lobby-title">Battleground Lobby</h1>
                 <div className="bg-lobby-status-container">
                     <span className={`bg-lobby-status-dot ${connected ? 'bg-lobby-status-dot--connected' : 'bg-lobby-status-dot--disconnected'}`}></span>
@@ -261,14 +262,14 @@ export default function BattlegroundPageContent() {
                             <Button variant="success" onClick={() => {
                                 const text = `Join my 200-Player NEET Battleground Mega-Quiz! ⚔️\n\nCode: ${inviteCode}\n\nAccept the challenge here:\nhttps://aineetcoach.com/battleground/invite/${inviteCode}`;
                                 openWhatsAppShare(text);
-                            }}><Icon name="Star" size={16} /> WhatsApp</Button>
+                            }}><Icon name="Share2" size={16} /> WhatsApp</Button>
                         </div>
                     </Card>
                 )}
 
                 {/* Participant List */}
                 <Card className="bg-participants-card">
-                    <h3 className="space_mb_4"><Icon name="Star" size={16} /> {participants.length} Participants Joined</h3>
+                    <h3 className="space_mb_4"><Icon name="Activity" size={16} /> {participants.length} Participants Joined</h3>
                     <div className="flex flex-col gap-2">
                         {participants.map((p, i) => (
                             <div key={i} className="bg-participant-row">
@@ -303,7 +304,7 @@ export default function BattlegroundPageContent() {
             <div>
                 {/* Test Header */}
                 <div className="bg-test-header">
-                    <div className="font-bold"><Icon name="Star" size={16} /> Battleground</div>
+                    <div className="font-bold"><Icon name="Zap" size={16} /> Battleground</div>
                     <div className={`bg-test-timer ${timeLeft < 60 ? 'bg-test-timer--warning' : 'bg-test-timer--normal'}`}>
                         <Icon name="Clock" /> {formatTime(timeLeft)}
                     </div>
@@ -322,7 +323,7 @@ export default function BattlegroundPageContent() {
                             <span className="question-number">Question {currentQ + 1}</span>
                             {q.difficulty && <Badge variant="neutral" className={`difficulty-badge ${q.difficulty}`}>{q.difficulty}</Badge>}
                         </div>
-                        <p className="bg-test-q-text">{q.text}</p>
+                        <div className="bg-test-q-text"><MathRenderer>{q.text}</MathRenderer></div>
                     </Card>
 
                     {/* Options */}
@@ -336,7 +337,7 @@ export default function BattlegroundPageContent() {
                                 onClick={() => setAnswers(prev => ({ ...prev, [q.id]: opt.key }))}
                                 style={{ cursor: 'pointer' }}>
                                 <span className="option-label">{opt.key}</span>
-                                <span>{opt.text}</span>
+                                <span><MathRenderer>{opt.text}</MathRenderer></span>
                             </div>
                         ))}
                     </div>
@@ -370,7 +371,7 @@ export default function BattlegroundPageContent() {
 
                 {/* Leaderboard */}
                 <Card className="bg-leaderboard-card">
-                    <h3 className="space_mb_4"><Icon name="Star" size={16} /> Final Leaderboard</h3>
+                    <h3 className="space_mb_4"><Icon name="Award" size={16} /> Final Leaderboard</h3>
                     <div className="flex flex-col gap-3">
                         {participants.map((p, i) => {
                             const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
@@ -391,8 +392,8 @@ export default function BattlegroundPageContent() {
                 </Card>
 
                 <div className="bg-results-actions">
-                    <Button variant="primary" onClick={() => { setView('home'); setBattleId(null); setInviteCode(''); setAnswers({}); setCurrentQ(0); }}><Icon name="Star" size={16} /> New Battleground</Button>
-                    <Link href="/dashboard"><Button variant="secondary"><Icon name="Star" size={16} /> Dashboard</Button></Link>
+                    <Button variant="primary" onClick={() => { setView('home'); setBattleId(null); setInviteCode(''); setAnswers({}); setCurrentQ(0); }}><Icon name="Zap" size={16} /> New Battleground</Button>
+                    <Link href="/dashboard"><Button variant="secondary"><Icon name="Home" size={16} /> Dashboard</Button></Link>
                 </div>
             </div>
         </div>

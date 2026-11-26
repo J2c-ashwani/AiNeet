@@ -531,24 +531,21 @@ class _NativeNcertReaderScreenState extends State<NativeNcertReaderScreen> {
                                                     ),
                                                   ),
                                                 ),
-                                                const SizedBox(width: 10),
+                                                const SizedBox(width: 8),
                                                 Expanded(
-                                                  child: ElevatedButton.icon(
-                                                    onPressed: isGenerating ? null : () => _startChapterPyq(title, pyqCount),
-                                                    icon: isGenerating
-                                                        ? const SizedBox(
-                                                            width: 14,
-                                                            height: 14,
-                                                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                                          )
-                                                        : const Icon(Icons.play_arrow_rounded, size: 18),
-                                                    label: Text(
-                                                      isGenerating ? 'Loading...' : 'Practice PYQs',
-                                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                                  child: OutlinedButton.icon(
+                                                    onPressed: () => _openChapterRagSummary(
+                                                      title: title,
+                                                      subject: subject,
+                                                      bookCode: book['code']?.toString(),
+                                                      chapterNumber: int.tryParse(chNum),
+                                                      classLevel: int.tryParse(classNum),
                                                     ),
-                                                    style: ElevatedButton.styleFrom(
-                                                      backgroundColor: color,
-                                                      foregroundColor: Colors.white,
+                                                    icon: const Icon(Icons.auto_awesome, size: 15),
+                                                    label: const Text('AI Summary', style: TextStyle(fontSize: 12)),
+                                                    style: OutlinedButton.styleFrom(
+                                                      foregroundColor: NeetTokens.accentPrimary,
+                                                      side: BorderSide(color: NeetTokens.accentPrimary.withValues(alpha: 0.45)),
                                                       padding: const EdgeInsets.symmetric(vertical: 8),
                                                       shape: RoundedRectangleBorder(
                                                         borderRadius: BorderRadius.circular(NeetTokens.radiusSm),
@@ -557,6 +554,32 @@ class _NativeNcertReaderScreenState extends State<NativeNcertReaderScreen> {
                                                   ),
                                                 ),
                                               ],
+                                            ),
+                                            const SizedBox(height: 8),
+                                            SizedBox(
+                                              width: double.infinity,
+                                              child: ElevatedButton.icon(
+                                                onPressed: isGenerating ? null : () => _startChapterPyq(title, pyqCount),
+                                                icon: isGenerating
+                                                    ? const SizedBox(
+                                                        width: 14,
+                                                        height: 14,
+                                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                                      )
+                                                    : const Icon(Icons.play_arrow_rounded, size: 18),
+                                                label: Text(
+                                                  isGenerating ? 'Loading...' : 'Practice PYQs',
+                                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                                ),
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: color,
+                                                  foregroundColor: Colors.white,
+                                                  padding: const EdgeInsets.symmetric(vertical: 9),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius: BorderRadius.circular(NeetTokens.radiusSm),
+                                                  ),
+                                                ),
+                                              ),
                                             ),
                                           ],
                                         ),
@@ -573,6 +596,175 @@ class _NativeNcertReaderScreenState extends State<NativeNcertReaderScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _openChapterRagSummary({
+    required String title,
+    required String subject,
+    String? bookCode,
+    int? chapterNumber,
+    int? classLevel,
+  }) async {
+    NeetTokens.hapticMedium();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: NeetTokens.bgSecondary,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return FutureBuilder(
+          future: _apiClient.explainNcert(
+            text: 'Provide a concise high-yield NEET exam summary, essential concepts, formulas/exceptions, and NCERT key points for chapter "$title".',
+            bookId: bookCode,
+            subject: subject,
+            chapterTitle: title,
+            chapterNumber: chapterNumber,
+            classLevel: classLevel,
+          ),
+          builder: (context, snapshot) {
+            return SafeArea(
+              child: DraggableScrollableSheet(
+                expand: false,
+                initialChildSize: 0.72,
+                minChildSize: 0.45,
+                maxChildSize: 0.92,
+                builder: (_, scrollCtrl) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(32),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircularProgressIndicator(color: NeetTokens.accentPrimary),
+                            SizedBox(height: 16),
+                            Text(
+                              'Searching NCERT textbook passages...',
+                              style: TextStyle(color: NeetTokens.textSecondary, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+
+                  if (snapshot.hasError || snapshot.data == null || snapshot.data!.statusCode != 200) {
+                    return Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.error_outline, color: NeetTokens.error, size: 36),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Could not load NCERT RAG explanation right now. Please sign in and retry.',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: NeetTokens.textSecondary),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  final data = snapshot.data!.data as Map<String, dynamic>;
+                  final explanation = data['explanation']?.toString() ?? '';
+                  final grounded = data['ncertGrounded'] == true;
+                  final badge = data['trustBadge'] is Map ? Map<String, dynamic>.from(data['trustBadge'] as Map) : null;
+                  final chunks = (data['sourceChunks'] as List<dynamic>?) ?? [];
+                  final simPct = badge != null ? badge['similarity'] : null;
+
+                  return ListView(
+                    controller: scrollCtrl,
+                    padding: const EdgeInsets.all(20),
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              title,
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: NeetTokens.textPrimary),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.pop(sheetCtx),
+                            icon: const Icon(Icons.close, color: NeetTokens.textMuted),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: (grounded ? NeetTokens.biologyColor : NeetTokens.accentPrimary).withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              grounded
+                                  ? '${badge?['label'] ?? 'NCERT Grounded'}${simPct != null ? ' • $simPct%' : ''}'
+                                  : 'AI Concept Tutor',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: grounded ? NeetTokens.biologyColor : NeetTokens.accentPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      SelectableText(
+                        explanation,
+                        style: const TextStyle(fontSize: 14, color: NeetTokens.textPrimary, height: 1.5),
+                      ),
+                      if (chunks.isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        const Text(
+                          'NCERT Source Citations',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: NeetTokens.accentPrimary),
+                        ),
+                        const SizedBox(height: 8),
+                        ...chunks.map((c) {
+                          final m = Map<String, dynamic>.from(c as Map);
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: NeetTokens.bgCard,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: NeetTokens.border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${m['chapterTitle'] ?? title}${m['pageNumber'] != null ? ' (p.${m['pageNumber']})' : ''}',
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: NeetTokens.textSecondary),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${m['excerpt'] ?? ''}...',
+                                  style: const TextStyle(fontSize: 12, color: NeetTokens.textMuted, height: 1.35),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

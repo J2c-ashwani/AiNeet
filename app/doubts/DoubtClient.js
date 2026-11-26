@@ -5,10 +5,11 @@ import { Button } from '@/components/ui/Button';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import SnapSolver from '@/components/SnapSolver';
-import ReactMarkdown from 'react-markdown';
+import MathRenderer from '@/components/MathRenderer';
 import { useAuth } from '@/context/AuthContext';
 import { useMutation } from '@tanstack/react-query';
 import { TrustBadge } from '@/components/trust/TrustBadge';
+import { NCERTBadge, NCERTSourcePanel } from '@/components/ui/NCERTBadge';
 import { resilientStorage } from '@/lib/storage-resilient';
 
 export default function DoubtClient() {
@@ -63,15 +64,22 @@ export default function DoubtClient() {
         },
         onSuccess: (data) => {
             setConversationId(data.conversationId);
-            setMessages(prev => [...prev, { role: 'assistant', content: data.response }]);
+            setMessages(prev => [...prev, {
+                role: 'assistant',
+                content: data.response,
+                trustBadge: data.trustBadge || null,
+                ncertGrounded: Boolean(data.ncertGrounded),
+                confidenceScore: typeof data.confidenceScore === 'number' ? data.confidenceScore : null,
+                sourceChunks: Array.isArray(data.sourceChunks) ? data.sourceChunks : [],
+            }]);
         },
         onError: (err, variables) => {
             const isTimeout = err.name === 'AbortError';
             setMessages(prev => [...prev, {
                 role: 'assistant',
                 content: isTimeout
-                    ? <><Icon name="Clock" size={14} /> Our AI is a bit busy right now. Please try again in a moment.</>
-                    : <><Icon name="AlertCircle" size={14} /> Something went wrong. Please try again.</>,
+                    ? 'Our AI tutor took a bit long to respond. Please retry in a moment.'
+                    : (err.message || 'AI tutor is temporarily busy. Please retry in a moment.'),
                 isError: true,
                 retryMsg: variables.message
             }]);
@@ -107,7 +115,7 @@ export default function DoubtClient() {
         'What is hybridization in chemistry?',
         'How does DNA replication work?',
         'Explain the Nernst equation',
-        'How does dynamic dynamic mapping work?',
+        'How do Mendelian inheritance ratios work?',
     ];
 
     return (
@@ -147,11 +155,33 @@ export default function DoubtClient() {
                                     {msg.role === 'assistant' ? (
                                         <div className="prose prose-invert max-w-none tone_gray_200">
                                             {!msg.isError && (
-                                                <div className="space_mb_3">
-                                                    <TrustBadge type="ai-confidence" meta={{ score: 0.95 }} />
+                                                <div className="space_mb_3 flex items-center gap-2 flex-wrap">
+                                                    {msg.trustBadge?.show ? (
+                                                        <NCERTBadge trustBadge={msg.trustBadge} showDetails />
+                                                    ) : (
+                                                        <TrustBadge
+                                                            type="ai-confidence"
+                                                            meta={{ score: msg.confidenceScore ?? 0.7 }}
+                                                        />
+                                                    )}
                                                 </div>
                                             )}
-                                            <ReactMarkdown>{msg.content}</ReactMarkdown>
+                                            {msg.isError ? (
+                                                <div className="flex items-center gap-2 text-sm">
+                                                    <Icon name="AlertCircle" size={16} />
+                                                    <span>{String(msg.content)}</span>
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    <MathRenderer content={String(msg.content || '')} markdown />
+                                                    {msg.sourceChunks?.length > 0 && (
+                                                        <NCERTSourcePanel
+                                                            sourceChunks={msg.sourceChunks}
+                                                            ncertBadge={msg.trustBadge}
+                                                        />
+                                                    )}
+                                                </>
+                                            )}
                                             {msg.isError && (
                                                 <Button
                                                     onClick={() => handleSend(msg.retryMsg)}

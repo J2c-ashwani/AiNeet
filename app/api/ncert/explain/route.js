@@ -4,6 +4,8 @@ import { getUserFromRequest } from '@/lib/core/auth';
 import { sanitizeString } from '@/lib/validate';
 import { rateLimit } from '@/lib/rate-limit';
 import { requireFeatureEnabled } from '@/lib/feature-flags';
+import { retrieveDoubtGrounding } from '@/lib/rag_engine';
+import { callAIWithFallback } from '@/lib/ai-engine';
 
 export async function POST(request) {
     try {
@@ -19,14 +21,11 @@ export async function POST(request) {
         }
 
         let _body;
-
-        try { _body = await request.json(); } catch (parseErr) {
-
+        try { _body = await request.json(); } catch {
             return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
-
         }
 
-        const { text, bookId } = _body;
+        const { text, bookId, subject, chapterTitle, chapterNumber, classLevel } = _body;
 
         if (!text || typeof text !== 'string') {
             return NextResponse.json({ error: 'Text is required' }, { status: 400 });
@@ -37,23 +36,40 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Text is too short' }, { status: 400 });
         }
 
-        const cleanBookId = bookId ? sanitizeString(bookId, 128) : null;
+        const cleanBookId = bookId ? sanitizeString(String(bookId), 128) : null;
+        const cleanSubject = subject ? sanitizeString(String(subject), 32) : null;
+        const cleanChapter = chapterTitle ? sanitizeString(String(chapterTitle), 200) : null;
 
-        // Call AI Engine (RAG)
-        const { callAIWithFallback } = await import('@/lib/ai-engine');
+        // Real Hybrid Vector + BM25 NCERT RAG retrieval
+        const grounding = await retrieveDoubtGrounding({
+            query: cleanChapter ? `${cleanChapter}: ${cleanText}` : cleanText,
+            subject: cleanSubject,
+            chapterTitle: cleanChapter,
+            chapterNumber: Number.isInteger(Number(chapterNumber)) ? Number(chapterNumber) : null,
+            classLevel: [11, 12].includes(Number(classLevel)) ? Number(classLevel) : null,
+            topK: 3,
+        });
 
-        const systemPrompt = `You are a helpful and expert NEET Coach. A student has highlighted the following text from an NCERT Biology/Physics/Chemistry textbook (Book ID: ${cleanBookId}). 
-Please explain this concept simply but thoroughly, keeping in mind it is for the NEET exam. 
-Format your response with:
-1. A clear, easy-to-understand summary.
-2. Any important keywords they must remember.
-3. How this concept is typically tested in NEET (if applicable).
-Keep it concise and format with basic Markdown.`;
+        const systemPrompt = `You are an expert NEET UG coach grounded strictly in NCERT textbooks${cleanBookId ? ` (Book: ${cleanBookId})` : ''}.
+${grounding.contextPrompt ? `\nRETRIEVED NCERT PASSAGES:\n${grounding.contextPrompt}\n` : ''}
+Explain the highlighted concept or chapter clearly for NEET preparation.
+Structure:
+1. **Core Concept**: Clear, NCERT-faithful summary.
+2. **Must-Know Keywords & Exceptions**: Exact NCERT terms/values tested in MCQs.
+3. **NEET Exam Focus**: High-yield question pattern or trap to watch out for.
+Format with clean Markdown and LaTeX ($...$) for equations/formulas where helpful.`;
 
-        const aiResult = await callAIWithFallback(systemPrompt, `Highlighted Text: "${cleanText}"`);
-        const explanationHtml = aiResult.text;
+        const aiResult = await callAIWithFallback(systemPrompt, `Explain this NCERT topic/excerpt:\n"${cleanText}"`);
 
-        return NextResponse.json({ explanation: explanationHtml });
+        return NextResponse.json({
+            explanation: aiResult.text,
+            provider: aiResult.provider,
+            ncertGrounded: grounding.ncertGrounded,
+            groundingMode: grounding.groundingMode,
+            confidenceScore: grounding.confidenceScore,
+            trustBadge: grounding.trustBadge,
+            sourceChunks: grounding.sourceChunks,
+        });
 
     } catch (error) {
         console.error('Explain error:', error);

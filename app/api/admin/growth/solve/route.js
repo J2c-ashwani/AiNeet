@@ -1,6 +1,6 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { z } from 'zod';
 import { ApiError, RATE_LIMITS, withApiRoute } from '@/lib/api-handler';
+import { GEMINI_MODELS, generateContentWithGemini, hasConfiguredGeminiKey } from '@/lib/gemini-client';
 
 const growthSolveSchema = z.object({
     textContent: z.string().max(10_000).optional(),
@@ -28,12 +28,9 @@ function parseModelJson(rawOutput) {
 }
 
 export const POST = withApiRoute(async (_request, { body }) => {
-    if (!process.env.GEMINI_API_KEY) {
+    if (!hasConfiguredGeminiKey()) {
         throw new ApiError('AI provider is not configured', 503, 'AI_PROVIDER_NOT_CONFIGURED');
     }
-
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
 
     const prompt = `
         You are the founder of NEET Coach. Your job is to answer a student's Biology, Physics, or Chemistry doubt found on social media.
@@ -54,16 +51,21 @@ export const POST = withApiRoute(async (_request, { body }) => {
         }
     `;
 
-    const result = body.imageBase64
-        ? await model.generateContent([
+    const contents = body.imageBase64
+        ? [
             prompt,
             body.textContent || 'What is the answer to this doubt?',
             { inlineData: { data: body.imageBase64, mimeType: body.mimeType } },
-        ])
-        : await model.generateContent([prompt, body.textContent]);
+        ]
+        : [prompt, body.textContent];
+
+    const { text } = await generateContentWithGemini({
+        model: GEMINI_MODELS.FLASH,
+        contents,
+    });
 
     try {
-        return parseModelJson(await result.response.text());
+        return parseModelJson(text);
     } catch (error) {
         if (error instanceof ApiError) throw error;
         throw new ApiError('AI output was malformed', 502, 'AI_OUTPUT_MALFORMED');

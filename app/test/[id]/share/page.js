@@ -1,12 +1,12 @@
 import { Icon } from '@/components/ui/Icon';
 import { Card, Button } from '@/components/ui';
-import { getSupabase } from '@/lib/supabase';
+import { getDb } from '@/lib/core/db';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 export async function generateMetadata({ params }) {
-    const { id: testId } = params;
-    const supabase = getSupabase();
+    const { id: testId } = await params;
+    const supabase = await getDb();
 
     // Fetch test details for metadata
     const { data: testRow } = await supabase.from('tests').select('score, users(name)').eq('id', testId).single();
@@ -47,8 +47,8 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function SharePage({ params }) {
-    const { id: testId } = params;
-    const supabase = getSupabase();
+    const { id: testId } = await params;
+    const supabase = await getDb();
 
     const { data: testRow } = await supabase.from('tests').select('*, users(name, streak)').eq('id', testId).single();
     const test = testRow ? { ...testRow, name: testRow.users?.name, streak: testRow.users?.streak } : null;

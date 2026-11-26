@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getUserFromRequest } from '@/lib/core/auth';
 import { safeInsert } from '@/lib/core/db-safe';
 import { generateDoubtResponse } from '@/lib/ai-engine';
+import { retrieveDoubtGrounding } from '@/lib/rag_engine';
 import { randomUUID } from 'crypto';
 import { rateLimit } from '@/lib/rate-limit';
 import Tesseract from 'tesseract.js';
@@ -80,9 +81,9 @@ export async function POST(request) {
             userId: decoded.id,
         });
 
-        // 2. Generate AI Response using the extracted text rather than the heavy image payload
-        const context = {};
-        const aiResponse = await generateDoubtResponse(cleanMessage, context, decoded);
+        // 2. Ground extracted text in NCERT embeddings and generate response
+        const grounding = await retrieveDoubtGrounding({ query: extractedText });
+        const aiResponse = await generateDoubtResponse(cleanMessage, grounding.contextPrompt, decoded);
 
         // Save AI message
         await safeInsert('doubt_messages', {
@@ -98,7 +99,12 @@ export async function POST(request) {
         return NextResponse.json({
             conversationId: convId,
             response: aiResponse,
-            extractedText: extractedText // Return to UI so user knows what the AI actually "saw"
+            extractedText: extractedText, // Return to UI so user knows what the AI actually "saw"
+            ncertGrounded: grounding.ncertGrounded,
+            groundingMode: grounding.groundingMode,
+            confidenceScore: grounding.confidenceScore,
+            trustBadge: grounding.trustBadge,
+            sourceChunks: grounding.sourceChunks,
         });
 
     } catch (error) {

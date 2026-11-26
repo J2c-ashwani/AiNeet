@@ -37,13 +37,25 @@ export async function GET(request) {
             parsedQuestions = [];
         }
 
+        // Strip correct_option and explanation so duel answers cannot be cheated client-side
+        const safeQuestions = (Array.isArray(parsedQuestions) ? parsedQuestions : []).map(q => ({
+            id: q.id,
+            text: q.text,
+            option_a: q.option_a,
+            option_b: q.option_b,
+            option_c: q.option_c,
+            option_d: q.option_d,
+            subject_id: q.subject_id,
+            difficulty: q.difficulty || 'medium',
+        }));
+
         return NextResponse.json({
             id: battle.id,
             challengeId: battle.id,
             creator_name: battle.users?.name || 'Aspirant',
             creator_xp: battle.users?.xp || 0,
             creator_level: battle.users?.level || 1,
-            questions: parsedQuestions,
+            questions: safeQuestions,
             timeLimitSeconds: 600, // 10 minutes for 10 Qs
         });
     } catch (err) {

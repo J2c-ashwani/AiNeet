@@ -29,7 +29,7 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Quality must be an integer 0–5' }, { status: 400 });
         }
 
-        const result = logReview(decoded.id, questionId, qualityVal);
+        const result = await logReview(decoded.id, questionId, qualityVal);
         return NextResponse.json({ success: true, ...result });
 
     } catch (error) {

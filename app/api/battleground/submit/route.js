@@ -24,7 +24,8 @@ export async function POST(request) {
 
         }
 
-        const { battleId, answers, timeSpent } = _body;
+        const { battleId, answers } = _body;
+        const timeSpent = Number(_body.timeSpent ?? _body.timeTaken ?? 0);
 
         const { data: battle } = await supabase.from('battlegrounds').select('*').eq('id', battleId).single();
         if (!battle) return NextResponse.json({ error: 'Battleground not found' }, { status: 404 });
@@ -39,18 +40,28 @@ export async function POST(request) {
         if (!participant) return NextResponse.json({ error: 'You have not joined this battleground' }, { status: 403 });
         if (participant.submitted_at) return NextResponse.json({ error: 'Already submitted' }, { status: 400 });
 
-        // Score the answers
+        // Score the answers (accepts both array [{ questionId, selectedOption }] and map { questionId: option })
         const questions = JSON.parse(battle.questions_json);
         let correct = 0, incorrect = 0;
 
-        for (const ans of answers) {
-            const q = questions.find(q => q.id === ans.questionId);
+        const answerPairs = Array.isArray(answers)
+            ? answers
+            : (answers && typeof answers === 'object'
+                ? Object.entries(answers).map(([questionId, selectedOption]) => ({ questionId, selectedOption }))
+                : []);
+
+        for (const ans of answerPairs) {
+            const q = questions.find(q => String(q.id) === String(ans.questionId));
             if (!q) continue;
-            if (ans.selectedOption === q.correct_option) correct++;
-            else if (ans.selectedOption) incorrect++;
+            const chosen = ans.selectedOption ? String(ans.selectedOption).trim().toUpperCase() : null;
+            if (chosen && chosen === String(q.correct_option || '').trim().toUpperCase()) correct++;
+            else if (chosen) incorrect++;
         }
 
         const score = (correct * 4) - (incorrect * 1); // NEET marking scheme
+        const unattempted = Math.max(0, questions.length - correct - incorrect);
+        const totalMarks = questions.length * 4;
+        const accuracy = questions.length > 0 ? Math.round((correct / questions.length) * 100) : 0;
 
         // Atomic Check and Set using safeUpdate to prevent double-submit
         const participantMutations = supabase.from('battleground_participants');
@@ -80,7 +91,18 @@ export async function POST(request) {
             sourceRoute: '/api/battleground/submit'
         });
 
-        return NextResponse.json({ success: true, score, correct, incorrect, timeSpent });
+        return NextResponse.json({
+            success: true,
+            score,
+            totalMarks,
+            totalQuestions: questions.length,
+            correct,
+            incorrect,
+            unattempted,
+            accuracy,
+            timeSpent,
+            timeTakenSeconds: timeSpent,
+        });
 
     } catch (error) {
         console.error('Battleground submit error:', error);

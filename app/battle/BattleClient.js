@@ -1,6 +1,7 @@
 'use client';
 import { Icon } from '@/components/ui/Icon';
 import { Button } from '@/components/ui/Button';
+import MathRenderer from '@/components/MathRenderer';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -159,7 +160,7 @@ export default function BattleClient() {
         <div>
             <div className="page" style={{ maxWidth: 700, textAlign: 'center' }}>
                 <div className="page-header">
-                    <h1 className="page-title"><Icon name="Star" size={16} /> 1v1 AI Battle Arena</h1>
+                    <h1 className="page-title"><Icon name="Trophy" size={22} /> 1v1 AI Battle Arena</h1>
                     <p className="page-subtitle">Challenge AI opponents in a rapid-fire 5-question duel. Gain ELO to climb the ranks!</p>
                 </div>
 
@@ -167,19 +168,19 @@ export default function BattleClient() {
                     <div style={{ marginBottom: 24 }}><Icon name="Cpu" /></div>
                     <h2 style={{ fontWeight: 800, marginBottom: 12 }}>Ready for Battle?</h2>
                     <p className="text-muted" style={{ marginBottom: 32, maxWidth: 400, margin: '0 auto 32px' }}>
-                        You'll face an AI opponent matched to your skill level. 5 questions, 15 seconds each. Fastest and most accurate wins!
+                        You&apos;ll face an AI opponent matched to your skill level. 5 questions, 15 seconds each. Fastest and most accurate wins!
                     </p>
                     <Button className="btn btn-primary btn-lg" onClick={startBattle} style={{ padding: '18px 48px' }}>
-                        🎮 Find Opponent
+                        <Icon name="Zap" size={18} /> Find Opponent
                     </Button>
                 </div>
 
                 <div className="card" style={{ marginTop: 24, textAlign: 'left' }}>
                     <h3 className="space_mb_3"><Icon name="BarChart2" /> How ELO Works</h3>
                     <div className="text-sm text-muted" style={{ lineHeight: 1.8 }}>
-                        <div><Icon name="Star" size={16} /> <strong>Win against stronger opponent</strong> → Big ELO gain</div>
-                        <div><Icon name="Star" size={16} /> <strong>Win against weaker opponent</strong> → Small ELO gain</div>
-                        <div><Icon name="Star" size={16} /> <strong>Lose against weaker opponent</strong> → Big ELO drop</div>
+                        <div><Icon name="TrendingUp" size={16} /> <strong>Win against stronger opponent</strong> → Big ELO gain</div>
+                        <div><Icon name="CheckCircle" size={16} /> <strong>Win against weaker opponent</strong> → Small ELO gain</div>
+                        <div><Icon name="AlertCircle" size={16} /> <strong>Lose against weaker opponent</strong> → Big ELO drop</div>
                         <div style={{ marginTop: 12, opacity: 0.7 }}>Starting ELO: 1000 • K-factor: 32</div>
                     </div>
                 </div>
@@ -218,7 +219,7 @@ export default function BattleClient() {
                     <div style={{ textAlign: 'center' }}>
                         <div style={{ textTransform: 'uppercase', letterSpacing: 1 }}>{opponent?.name}</div>
                         <div style={{ fontWeight: 900, }}>{oppScore}</div>
-                        {oppAnswered && <div ><Icon name="Star" size={16} /> Answered</div>}
+                        {oppAnswered && <div ><Icon name="CheckCircle" size={16} /> Answered</div>}
                     </div>
                 </div>
 
@@ -230,7 +231,7 @@ export default function BattleClient() {
                                 Question {currentQ + 1} of {questions.length}
                             </span>
                         </div>
-                        <h2 style={{ lineHeight: 1.6, textAlign: 'center', fontWeight: 600 }}>{q.text}</h2>
+                        <div style={{ lineHeight: 1.6, textAlign: 'center', fontWeight: 600, fontSize: '1.15rem' }}><MathRenderer>{q.text}</MathRenderer></div>
                     </div>
 
                     {/* Options */}
@@ -261,7 +262,7 @@ export default function BattleClient() {
                                     onMouseOut={(e) => { e.target.style.transform = 'scale(1)'; }}
                                 >
                                     <span style={{ fontWeight: 700, marginRight: 10, opacity: 0.5 }}>{opt}.</span>
-                                    {q[`option_${opt.toLowerCase()}`]}
+                                    <MathRenderer>{q[`option_${opt.toLowerCase()}`]}</MathRenderer>
                                 </Button>
                             );
                         })}

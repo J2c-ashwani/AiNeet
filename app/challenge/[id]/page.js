@@ -1,11 +1,11 @@
 import { Icon } from '@/components/ui/Icon';
-import { getSupabase } from '@/lib/supabase';
+import { getDb } from '@/lib/core/db';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 export async function generateMetadata({ params }) {
-    const { id } = params;
-    const supabase = getSupabase();
+    const { id } = await params;
+    const supabase = await getDb();
 
     // Query battles table, inner join users on user_id
     const { data: battle } = await supabase
@@ -50,8 +50,8 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function ChallengePage({ params }) {
-    const { id } = params;
-    const supabase = getSupabase();
+    const { id } = await params;
+    const supabase = await getDb();
 
     const { data: battle } = await supabase
         .from('battles')

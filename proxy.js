@@ -24,6 +24,8 @@ const PUBLIC_API_PREFIXES = [
     '/api/ncert/proxy',
     '/api/blueprint',
     '/api/stats/traffic',
+    '/api/omr/tests',
+    '/api/challenge/details',
 ];
 const PROTECTED_PAGE_PREFIXES = [
     '/admin',
@@ -197,8 +199,9 @@ export async function proxy(request) {
                 const cookieHeader = request.headers.get('cookie') || '';
                 const hasSession = cookieHeader.includes('sb-') && cookieHeader.includes('-auth-token');
 
-                if (hasSession && userRatelimit) {
-                    const { success: userSuccess } = await userRatelimit.limit(`ratelimit_user_${ip}`);
+                if ((userId || hasSession) && userRatelimit) {
+                    const rateIdentity = userId || `ip_${ip}`;
+                    const { success: userSuccess } = await userRatelimit.limit(`ratelimit_user_${rateIdentity}`);
                     if (!userSuccess) {
                         return NextResponse.json({ error: 'Rate limit exceeded. Please slow down your requests.' }, { status: 429 });
                     }

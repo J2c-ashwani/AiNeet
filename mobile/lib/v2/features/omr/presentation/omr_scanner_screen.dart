@@ -19,16 +19,56 @@ class _NativeOmrScannerScreenState extends State<NativeOmrScannerScreen> {
   String _selectedTestId = 'pyq_2024';
   bool _isScanning = false;
   bool _isGrading = false;
+  bool _isLoadingTests = false;
   Map<String, dynamic>? _scannedAnswers;
   Map<String, dynamic>? _gradedResult;
   String? _errorMessage;
 
-  static const List<Map<String, String>> _availableTests = [
-    {'id': 'pyq_2024', 'label': 'NEET UG 2024 (Official PYQ - 720 Marks)'},
-    {'id': 'pyq_2023', 'label': 'NEET UG 2023 (Official PYQ - 720 Marks)'},
-    {'id': 'pyq_2022', 'label': 'NEET UG 2022 (Official PYQ - 720 Marks)'},
-    {'id': 'pyq_2021', 'label': 'NEET UG 2021 (Official PYQ - 720 Marks)'},
+  List<Map<String, String>> _availableTests = [
+    {'id': 'pyq_2024', 'label': 'NEET 2024 Official Paper'},
+    {'id': 'pyq_2023', 'label': 'NEET 2023 Official Paper'},
+    {'id': 'pyq_2022', 'label': 'NEET 2022 Official Paper'},
+    {'id': 'pyq_2021', 'label': 'NEET 2021 Official Paper'},
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOmrTests();
+  }
+
+  Future<void> _loadOmrTests() async {
+    setState(() => _isLoadingTests = true);
+    try {
+      final res = await _apiClient.getOmrTests();
+      if (res.statusCode == 200 && res.data is Map && res.data['tests'] is List) {
+        final raw = res.data['tests'] as List;
+        final loaded = <Map<String, String>>[];
+        for (final item in raw) {
+          if (item is Map) {
+            final id = item['id']?.toString() ?? '';
+            final name = item['test_name']?.toString() ?? id;
+            final qCount = item['total_questions']?.toString() ?? '180';
+            if (id.isNotEmpty) {
+              loaded.add({'id': id, 'label': '$name ($qCount Qs)'});
+            }
+          }
+        }
+        if (loaded.isNotEmpty && mounted) {
+          setState(() {
+            _availableTests = loaded;
+            if (!_availableTests.any((t) => t['id'] == _selectedTestId)) {
+              _selectedTestId = _availableTests.first['id']!;
+            }
+          });
+        }
+      }
+    } catch (_) {
+      // Keep cached/fallback list cleanly if offline
+    } finally {
+      if (mounted) setState(() => _isLoadingTests = false);
+    }
+  }
 
   Future<void> _handleScan(ImageSource source) async {
     setState(() {
@@ -150,6 +190,143 @@ class _NativeOmrScannerScreenState extends State<NativeOmrScannerScreen> {
     }
   }
 
+  void _openBubbleVerificationEditor() {
+    if (_scannedAnswers == null) return;
+    NeetTokens.hapticSelection();
+    final totalSlots = _scannedAnswers!.length > 180 ? 200 : 180;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: NeetTokens.bgSecondary,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return SafeArea(
+              child: DraggableScrollableSheet(
+                expand: false,
+                initialChildSize: 0.78,
+                minChildSize: 0.5,
+                maxChildSize: 0.94,
+                builder: (_, scrollCtrl) {
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+                        child: Row(
+                          children: [
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Verify & Edit Bubbles',
+                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: NeetTokens.textPrimary),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'Tap any answer option to fix misreads before official grading',
+                                    style: TextStyle(fontSize: 11, color: NeetTokens.textMuted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => Navigator.pop(sheetCtx),
+                              icon: const Icon(Icons.check_circle_outline, color: NeetTokens.biologyColor),
+                              tooltip: 'Done',
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(color: NeetTokens.border, height: 1),
+                      Expanded(
+                        child: ListView.builder(
+                          controller: scrollCtrl,
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          itemCount: totalSlots,
+                          itemBuilder: (_, idx) {
+                            final qKey = '${idx + 1}';
+                            final current = _scannedAnswers![qKey]?.toString().toUpperCase();
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 44,
+                                    child: Text(
+                                      'Q$qKey',
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: NeetTokens.textSecondary),
+                                    ),
+                                  ),
+                                  ...['A', 'B', 'C', 'D'].map((opt) {
+                                    final selected = current == opt;
+                                    return Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: InkWell(
+                                        onTap: () {
+                                          NeetTokens.hapticSelection();
+                                          setSheetState(() {
+                                            _scannedAnswers![qKey] = selected ? null : opt;
+                                          });
+                                          setState(() {});
+                                        },
+                                        borderRadius: BorderRadius.circular(18),
+                                        child: Container(
+                                          width: 36,
+                                          height: 36,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: selected ? NeetTokens.chemistryColor : NeetTokens.bgCard,
+                                            border: Border.all(
+                                              color: selected ? NeetTokens.chemistryColor : NeetTokens.border,
+                                            ),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            opt,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800,
+                                              color: selected ? Colors.black : NeetTokens.textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                                  const Spacer(),
+                                  if (current != null)
+                                    TextButton(
+                                      onPressed: () {
+                                        setSheetState(() => _scannedAnswers![qKey] = null);
+                                        setState(() {});
+                                      },
+                                      style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                                        minimumSize: const Size(0, 30),
+                                      ),
+                                      child: const Text('Clear', style: TextStyle(fontSize: 11, color: NeetTokens.textMuted)),
+                                    ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   void _resetScanner() {
     setState(() {
       _scannedAnswers = null;
@@ -203,7 +380,18 @@ class _NativeOmrScannerScreenState extends State<NativeOmrScannerScreen> {
                   borderRadius: BorderRadius.circular(NeetTokens.radiusMd),
                   border: Border.all(color: NeetTokens.border),
                 ),
-                child: DropdownButtonHideUnderline(
+                child: _isLoadingTests
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 14),
+                        child: Row(
+                          children: [
+                            SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: NeetTokens.chemistryColor)),
+                            SizedBox(width: 10),
+                            Text('Loading NEET OMR answer keys...', style: TextStyle(color: NeetTokens.textMuted, fontSize: 13)),
+                          ],
+                        ),
+                      )
+                    : DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: _selectedTestId,
                     dropdownColor: NeetTokens.bgCard,
@@ -284,7 +472,7 @@ class _NativeOmrScannerScreenState extends State<NativeOmrScannerScreen> {
                                   const Icon(Icons.check_circle_outline, size: 56, color: NeetTokens.biologyColor),
                                   const SizedBox(height: 12),
                                   Text(
-                                    '${_gradedResult!['score'] ?? 0} / 720',
+                                    '${_gradedResult!['score'] ?? 0} / ${_gradedResult!['totalMarks'] ?? _gradedResult!['totalPossible'] ?? 720}',
                                     style: const TextStyle(
                                       fontSize: 34,
                                       fontWeight: FontWeight.w900,
@@ -293,7 +481,7 @@ class _NativeOmrScannerScreenState extends State<NativeOmrScannerScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'Accuracy: ${_gradedResult!['accuracy'] ?? 0}% • Est. Rank: ${_gradedResult!['rankEstimate'] ?? 'N/A'}',
+                                    'Accuracy: ${_gradedResult!['accuracy'] ?? 0}% • Est. Rank: ${_gradedResult!['estimatedRankRange'] ?? _gradedResult!['rankEstimate'] ?? 'N/A'}',
                                     style: const TextStyle(fontSize: 13, color: NeetTokens.biologyColor, fontWeight: FontWeight.w600),
                                   ),
                                 ],
@@ -456,14 +644,31 @@ class _NativeOmrScannerScreenState extends State<NativeOmrScannerScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'DETECTED BUBBLES SUMMARY',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: NeetTokens.physicsColor,
-                          letterSpacing: 1.1,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'DETECTED BUBBLES SUMMARY',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: NeetTokens.physicsColor,
+                              letterSpacing: 1.1,
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: _openBubbleVerificationEditor,
+                            icon: const Icon(Icons.edit_outlined, size: 14, color: NeetTokens.chemistryColor),
+                            label: const Text(
+                              'Edit All Bubbles',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: NeetTokens.chemistryColor),
+                            ),
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              minimumSize: const Size(0, 28),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 12),
                       Wrap(
@@ -471,21 +676,25 @@ class _NativeOmrScannerScreenState extends State<NativeOmrScannerScreen> {
                         runSpacing: 8,
                         children: _scannedAnswers!.entries.take(40).map((e) {
                           final hasAns = e.value != null;
-                          return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: hasAns ? NeetTokens.bgCard : NeetTokens.bgPrimary,
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: hasAns ? NeetTokens.chemistryColor : NeetTokens.border,
+                          return InkWell(
+                            onTap: _openBubbleVerificationEditor,
+                            borderRadius: BorderRadius.circular(4),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: hasAns ? NeetTokens.bgCard : NeetTokens.bgPrimary,
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: hasAns ? NeetTokens.chemistryColor : NeetTokens.border,
+                                ),
                               ),
-                            ),
-                            child: Text(
-                              'Q${e.key}: ${e.value ?? '-'}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: hasAns ? NeetTokens.textPrimary : NeetTokens.textMuted,
+                              child: Text(
+                                'Q${e.key}: ${e.value ?? '-'}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: hasAns ? NeetTokens.textPrimary : NeetTokens.textMuted,
+                                ),
                               ),
                             ),
                           );
@@ -494,7 +703,7 @@ class _NativeOmrScannerScreenState extends State<NativeOmrScannerScreen> {
                       if (_scannedAnswers!.length > 40) ...[
                         const SizedBox(height: 8),
                         Text(
-                          '+ ${_scannedAnswers!.length - 40} more questions recognized',
+                          '+ ${_scannedAnswers!.length - 40} more questions recognized (tap Edit All Bubbles to verify all)',
                           style: const TextStyle(fontSize: 11, color: NeetTokens.textMuted),
                         ),
                       ],
@@ -526,7 +735,7 @@ class _NativeOmrScannerScreenState extends State<NativeOmrScannerScreen> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Score: ${_gradedResult!['score'] ?? 0} / 720',
+                        'Score: ${_gradedResult!['score'] ?? 0} / ${_gradedResult!['totalMarks'] ?? _gradedResult!['totalPossible'] ?? 720}',
                         style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w900,
@@ -542,11 +751,11 @@ class _NativeOmrScannerScreenState extends State<NativeOmrScannerScreen> {
                             style: const TextStyle(color: NeetTokens.biologyColor, fontWeight: FontWeight.w700),
                           ),
                           Text(
-                            'Incorrect: ${_gradedResult!['incorrect'] ?? 0}',
+                            'Incorrect: ${_gradedResult!['incorrect'] ?? _gradedResult!['wrong'] ?? 0}',
                             style: const TextStyle(color: NeetTokens.error, fontWeight: FontWeight.w700),
                           ),
                           Text(
-                            'Skipped: ${_gradedResult!['unattempted'] ?? 0}',
+                            'Skipped: ${_gradedResult!['unattempted'] ?? _gradedResult!['skipped'] ?? 0}',
                             style: const TextStyle(color: NeetTokens.textMuted, fontWeight: FontWeight.w700),
                           ),
                         ],

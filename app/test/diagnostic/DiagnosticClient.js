@@ -3,6 +3,7 @@ import { Icon } from '@/components/ui/Icon';
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, Button, Badge } from '@/components/ui';
+import MathRenderer from '@/components/MathRenderer';
 import { resilientStorage, STORAGE_KEYS } from '@/lib/storage-resilient';
 
 export default function DiagnosticClient() {
@@ -104,7 +105,7 @@ export default function DiagnosticClient() {
     if (limitReached) return (
         <div className="page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 'calc(100vh - 64px)' }}>
             <Card style={{ maxWidth: 500, textAlign: 'center', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
-                <h2 style={{ fontWeight: 800, marginBottom: 12 }}><Icon name="Star" size={16} /> You've unlocked today's free diagnostics!</h2>
+                <h2 style={{ fontWeight: 800, marginBottom: 12 }}><Icon name="Zap" size={18} /> You&apos;ve unlocked today&apos;s free diagnostics!</h2>
                 <p style={{ marginBottom: 0, }}>Create a free account to get unlimited tests, track your progress, and get AI-powered study plans.</p>
                 <Button variant="primary" style={{ width: '100%' }} onClick={() => window.location.href = '/login'}>Sign Up Free</Button>
             </Card>
@@ -151,7 +152,7 @@ export default function DiagnosticClient() {
                         </Badge>
                     )}
                     
-                    <h2 style={{ lineHeight: 1.6, marginBottom: 32, fontWeight: 500, }}>{currentQ.text}</h2>
+                    <div style={{ lineHeight: 1.6, marginBottom: 32, fontWeight: 500, fontSize: '1.15rem' }}><MathRenderer>{currentQ.text}</MathRenderer></div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                         {['A', 'B', 'C', 'D'].map((optKey) => {
@@ -179,7 +180,7 @@ export default function DiagnosticClient() {
                                     }}>
                                         {optKey}
                                     </div>
-                                    <div style={{ flex: 1, textAlign: 'left' }}>{optValue}</div>
+                                    <div style={{ flex: 1, textAlign: 'left' }}><MathRenderer>{optValue}</MathRenderer></div>
                                 </Button>
                             );
                         })}

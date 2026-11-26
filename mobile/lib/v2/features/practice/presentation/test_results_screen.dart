@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/tokens.dart';
+import '../../../core/widgets/neet_math_text.dart';
 
 class NativeTestResultsScreen extends StatelessWidget {
   final Map<String, dynamic> resultData;
@@ -20,6 +21,9 @@ class NativeTestResultsScreen extends StatelessWidget {
     final int incorrect = resultData['incorrect'] ?? 0;
     final int unattempted = resultData['unattempted'] ?? 0;
     final List<dynamic> explanations = resultData['explanations'] ?? [];
+    final int totalMarks = (resultData['totalMarks'] is num && (resultData['totalMarks'] as num) > 0)
+        ? (resultData['totalMarks'] as num).toInt()
+        : (totalQuestions >= 180 ? 720 : totalQuestions * 4);
 
     final accuracy = totalQuestions > 0
         ? ((correctAnswers / totalQuestions) * 100).round()
@@ -66,7 +70,7 @@ class NativeTestResultsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '$score / ${totalQuestions * 4}', // Assuming 4 marks per question for max score calc
+                    '$score / $totalMarks',
                     style: TextStyle(
                       fontSize: 36,
                       fontWeight: FontWeight.w900,
@@ -101,7 +105,7 @@ class NativeTestResultsScreen extends StatelessWidget {
                 NeetTokens.hapticMedium();
                 final testId = (resultData['testId'] ?? resultData['id'] ?? '').toString();
                 final scorecardParam = testId.isNotEmpty ? '&testId=$testId' : '';
-                final text = '🎯 I scored $score/${totalQuestions * 4} ($accuracy% accuracy) on AI NEET Coach!\nVerified Scorecard: https://aineetcoach.com/api/tests/scorecard?score=$score&total=${totalQuestions * 4}$scorecardParam\nBeat my score: https://aineetcoach.com';
+                final text = '🎯 I scored $score/$totalMarks ($accuracy% accuracy) on AI NEET Coach!\nVerified Scorecard: https://aineetcoach.com/api/tests/scorecard?score=$score&total=$totalMarks$scorecardParam\nBeat my score: https://aineetcoach.com';
                 final whatsappUri = Uri.parse('https://api.whatsapp.com/send?text=${Uri.encodeComponent(text)}');
                 if (await canLaunchUrl(whatsappUri)) {
                   await launchUrl(whatsappUri, mode: LaunchMode.externalApplication);
@@ -248,7 +252,7 @@ class NativeTestResultsScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
+          NeetMathText(
             question,
             style: TextStyle(fontSize: 13, color: NeetTokens.textSecondary),
           ),
@@ -276,7 +280,7 @@ class NativeTestResultsScreen extends StatelessWidget {
               color: NeetTokens.bgCard,
               borderRadius: BorderRadius.circular(NeetTokens.radiusSm),
             ),
-            child: Text(
+            child: NeetMathText(
               'Explanation: $explanation',
               style: TextStyle(
                 fontSize: 12,

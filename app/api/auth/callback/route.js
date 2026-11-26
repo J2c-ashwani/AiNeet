@@ -4,8 +4,11 @@ import { createSupabaseServerClient } from '@/utils/supabase/server';
 export async function GET(request) {
     const { searchParams, origin } = new URL(request.url);
     const code = searchParams.get('code');
-    // next is the default URL to redirect to after sign in
-    const next = searchParams.get('next') ?? '/';
+    const rawNext = searchParams.get('next') ?? '/';
+    // Prevent open-redirect attacks: allow only same-origin relative paths
+    const next = (rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.includes('\\'))
+        ? rawNext
+        : '/';
 
     if (code) {
         const supabase = await createSupabaseServerClient();

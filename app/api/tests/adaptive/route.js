@@ -1,6 +1,7 @@
 
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
+import { getDb } from '@/lib/core/db';
 import { getUserFromRequest } from '@/lib/core/auth';
 import { safeInsert } from '@/lib/core/db-safe';
 import { getAdaptiveQuestion } from '@/lib/adaptive_engine';
@@ -8,6 +9,7 @@ import { sanitizeString, validatePositiveInt } from '@/lib/validate';
 
 export async function POST(request) {
     try {
+        const supabase = await getDb();
         const decoded = await getUserFromRequest(request);
         if (!decoded) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
 
@@ -21,13 +23,38 @@ export async function POST(request) {
 
         const body = _body;
         let subjectId = body.subjectId ? sanitizeString(String(body.subjectId), 128) : null;
-        let topicId = body.topicId ? sanitizeString(String(body.topicId), 128) : null;
+        let rawTopic = body.topicId ? sanitizeString(String(body.topicId), 128) : null;
         const count = validatePositiveInt(body.count, 1, 50) || 10;
 
         const SUBJECT_MAP = { 'physics': 1, 'chemistry': 2, 'biology': 3, '1': 1, '2': 2, '3': 3, 1: 1, 2: 2, 3: 3 };
         if (subjectId && SUBJECT_MAP[String(subjectId).toLowerCase()]) {
             subjectId = SUBJECT_MAP[String(subjectId).toLowerCase()];
+        } else if (subjectId && !/^\d+$/.test(String(subjectId))) {
+            subjectId = null;
+        } else if (subjectId) {
+            subjectId = Number(subjectId);
         }
+
+        let topicId = null;
+        if (rawTopic) {
+            if (/^\d+$/.test(rawTopic)) {
+                topicId = Number(rawTopic);
+            } else {
+                const { data: matchedTopic } = await supabase
+                    .from('topics')
+                    .select('id, chapters(subject_id)')
+                    .ilike('name', `%${rawTopic}%`)
+                    .limit(1)
+                    .maybeSingle();
+                if (matchedTopic) {
+                    topicId = matchedTopic.id;
+                    if (!subjectId && matchedTopic.chapters?.subject_id) {
+                        subjectId = matchedTopic.chapters.subject_id;
+                    }
+                }
+            }
+        }
+
         if (!subjectId && !topicId) {
             subjectId = 1; // Default to Physics
         }
@@ -76,6 +103,7 @@ export async function POST(request) {
             userId: decoded.id,
         });
 
+        const SUBJECT_NAMES = { 1: 'Physics', 2: 'Chemistry', 3: 'Biology' };
         // Return questions (hide correct option)
         const clientQuestions = selectedQuestions.map(q => ({
             id: q.id,
@@ -84,8 +112,10 @@ export async function POST(request) {
             option_b: q.option_b,
             option_c: q.option_c,
             option_d: q.option_d,
+            subject: SUBJECT_NAMES[q.subject_id] || SUBJECT_NAMES[subjectId] || 'Science',
+            subject_id: q.subject_id,
             year_asked: q.year_asked,
-            difficulty_score: Math.round(q.difficulty) // Expose Elo for debugging/UI?
+            difficulty_score: Math.round(q.difficulty)
         }));
 
         return NextResponse.json({

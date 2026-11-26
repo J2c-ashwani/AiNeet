@@ -1,4 +1,6 @@
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
 const {
     apiContractRegistry,
     contentQualityQuerySchema,
@@ -8,11 +10,37 @@ const {
     standardErrorSchema,
 } = require('../../lib/contracts/api.cjs');
 
-test.describe('API Contract Registry', () => {
-    test('registers enterprise-controlled routes', () => {
+test.describe('API Contract Registry & Live Route Alignment', () => {
+    test('registers enterprise-controlled routes and backing route handlers exist on disk', () => {
         expect(apiContractRegistry['/api/admin/content-quality']).toBeTruthy();
         expect(apiContractRegistry['/api/admin/runtime-health']).toBeTruthy();
         expect(apiContractRegistry['/api/subscription/play/verify']).toBeTruthy();
+
+        for (const routePath of Object.keys(apiContractRegistry)) {
+            const rel = routePath.replace(/^\/api\//, '');
+            const handlerFile = path.join(__dirname, '../../app/api', rel, 'route.js');
+            expect(fs.existsSync(handlerFile), `Missing handler for ${routePath}`).toBeTruthy();
+        }
+    });
+
+    test('critical RAG, OMR, Challenge, and Billing routes enforce strict contracts', () => {
+        const doubtsSolve = fs.readFileSync(path.join(__dirname, '../../app/api/doubts/solve/route.js'), 'utf8');
+        expect(doubtsSolve).toContain('retrieveDoubtGrounding');
+
+        const ncertExplain = fs.readFileSync(path.join(__dirname, '../../app/api/ncert/explain/route.js'), 'utf8');
+        expect(ncertExplain).toContain('retrieveDoubtGrounding');
+
+        const testsGen = fs.readFileSync(path.join(__dirname, '../../app/api/tests/generate/route.js'), 'utf8');
+        expect(testsGen).toContain('generateRagGroundedQuestions');
+        expect(testsGen).toContain('shortfall');
+        expect(testsGen).toContain('if (questions.length < limit && !hasScopedSelection)');
+
+        const challengeDetails = fs.readFileSync(path.join(__dirname, '../../app/api/challenge/details/route.js'), 'utf8');
+        expect(challengeDetails).not.toContain('correct_option: q.correct_option');
+        expect(challengeDetails).toContain('difficulty:');
+
+        const challengeSubmit = path.join(__dirname, '../../app/api/challenge/submit/route.js');
+        expect(fs.existsSync(challengeSubmit)).toBeTruthy();
     });
 
     test('validates admin content-quality query defaults and bounds', () => {

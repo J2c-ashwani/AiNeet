@@ -3,6 +3,7 @@ import { getDb } from '@/lib/core/db';
 import { getUserFromRequest } from '@/lib/core/auth';
 import { safeInsert } from '@/lib/core/db-safe';
 import { generateDoubtResponse } from '@/lib/ai-engine';
+import { retrieveDoubtGrounding } from '@/lib/rag_engine';
 import { randomUUID } from 'crypto';
 import { sanitizeString } from '@/lib/validate';
 import { rateLimit } from '@/lib/rate-limit';
@@ -61,10 +62,14 @@ export async function POST(request) {
             route: '/api/doubt',
             userId: decoded.id,
         });
-        // Generate AI Response
-        // For now, context is an empty object. It can be populated with relevant information later.
-        const context = {};
-        const aiResponse = await generateDoubtResponse(cleanMessage, context, decoded);
+        // Retrieve authoritative NCERT context chunks (Hybrid Vector + BM25)
+        const grounding = await retrieveDoubtGrounding({
+            query: cleanMessage,
+            subject: _body.subject || null,
+            chapterTitle: _body.chapterTitle || null,
+        });
+
+        const aiResponse = await generateDoubtResponse(cleanMessage, grounding.contextPrompt, decoded);
 
         // Save AI message
         await safeInsert('doubt_messages', {
@@ -77,7 +82,15 @@ export async function POST(request) {
             userId: decoded.id,
         });
 
-        return NextResponse.json({ conversationId: convId, response: aiResponse });
+        return NextResponse.json({
+            conversationId: convId,
+            response: aiResponse,
+            ncertGrounded: grounding.ncertGrounded,
+            groundingMode: grounding.groundingMode,
+            confidenceScore: grounding.confidenceScore,
+            trustBadge: grounding.trustBadge,
+            sourceChunks: grounding.sourceChunks,
+        });
     } catch (error) {
         console.error('Doubt error:', error);
         // P0-4: Isolated logging — logger crash must never mask primary error

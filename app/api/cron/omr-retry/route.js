@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/core/db';
 import { safeDelete, safeUpdate } from '@/lib/core/db-safe';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GEMINI_MODELS, generateContentWithGemini } from '@/lib/gemini-client';
 import { requireBearerSecret } from '@/lib/server-secrets';
 import { loadOmrScanObject } from '@/lib/mobile/omr-scan-storage';
 
@@ -28,8 +28,6 @@ export async function GET(request) {
             return NextResponse.json({ message: 'No items to process' });
         }
 
-        const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-        const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' });
         let processed = 0;
         let failed = 0;
 
@@ -54,8 +52,11 @@ export async function GET(request) {
                 `;
 
                 const imagePart = { inlineData: { data: queuedScan.imageBase64, mimeType: queuedScan.mimeType } };
-                const result = await model.generateContent([prompt, imagePart]);
-                const rawOutput = await result.response.text();
+                const { text: rawOutput } = await generateContentWithGemini({
+                    model: GEMINI_MODELS.FLASH,
+                    fallbackModels: [GEMINI_MODELS.PRO],
+                    contents: [prompt, imagePart],
+                });
                 
                 const cleanRaw = rawOutput.replace(/\`\`\`json/g, '').replace(/\`\`\`/g, '').trim();
                 const parsedPayload = JSON.parse(cleanRaw);

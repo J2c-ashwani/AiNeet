@@ -2,8 +2,9 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
-import ReactMarkdown from 'react-markdown';
+import MathRenderer from '@/components/MathRenderer';
 import { TrustBadge } from '@/components/trust/TrustBadge';
+import { NCERTBadge, NCERTSourcePanel } from '@/components/ui/NCERTBadge';
 import { Button } from '@/components/ui';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
@@ -19,6 +20,7 @@ export default function PDFViewerClient({ book }) {
     const [loadingAI, setLoadingAI] = useState(false);
 
     const [zoom, setZoom] = useState(1.2);
+    const [ragMeta, setRagMeta] = useState(null);
 
     const containerRef = useRef(null);
 
@@ -48,18 +50,30 @@ export default function PDFViewerClient({ book }) {
         if (!selection) return;
         setLoadingAI(true);
         setExplanation(null);
+        setRagMeta(null);
 
         try {
             const res = await fetch('/api/ncert/explain', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: selection.text, bookId: book.id })
+                body: JSON.stringify({
+                    text: selection.text,
+                    bookId: book.id,
+                    subject: book.subject || null,
+                    chapterTitle: book.title || null,
+                })
             });
             const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed to get explanation.');
             setExplanation(data.explanation);
+            setRagMeta({
+                trustBadge: data.trustBadge || null,
+                confidenceScore: data.confidenceScore ?? null,
+                sourceChunks: Array.isArray(data.sourceChunks) ? data.sourceChunks : [],
+            });
         } catch (err) {
             console.error(err);
-            setExplanation('Failed to get explanation.');
+            setExplanation('Failed to get explanation. Please try again.');
         } finally {
             setLoadingAI(false);
         }
@@ -142,9 +156,13 @@ export default function PDFViewerClient({ book }) {
                     <div className="fixed inset-0 surface_black_80 flex items-center justify-center z-[100] space_pa_4" onClick={() => setExplanation(null)}>
                         <div className="surface_gray_900 border line_gray_700 shadow-2xl space_pa_6 radius_2xl max-w-lg w-full tone_white space_ma_4" onClick={e => e.stopPropagation()}>
                             <div className="flex justify-between items-center space_mb_4 space_pb_4 border-b line_gray_800">
-                                <div className="flex items-center gap-3">
-                                    <h3 className="text-xl font-bold flex items-center gap-2 space_ma_0">✨ AI Explanation</h3>
-                                    {!loadingAI && <TrustBadge type="ai-confidence" meta={{ score: 0.95 }} />}
+                                <div className="flex items-center gap-3 flex-wrap">
+                                    <h3 className="text-xl font-bold flex items-center gap-2 space_ma_0">✨ NCERT AI Explanation</h3>
+                                    {!loadingAI && ragMeta?.trustBadge?.show ? (
+                                        <NCERTBadge trustBadge={ragMeta.trustBadge} showDetails />
+                                    ) : (!loadingAI && (
+                                        <TrustBadge type="ai-confidence" meta={{ score: ragMeta?.confidenceScore ?? 0.7 }} />
+                                    ))}
                                 </div>
                                 <Button variant="ghost" size="sm" onClick={() => setExplanation(null)} aria-label="Close explanation" className="w-11 h-11 flex items-center justify-center tone_gray_400 hover_tone_white text-2xl space_pa_2" style={{ margin: '-12px -12px 0 0' }}>×</Button>
                             </div>
@@ -161,8 +179,15 @@ export default function PDFViewerClient({ book }) {
                                         <p className="text-sm tone_gray_300 italic">"{selection?.text}"</p>
                                     </div>
                                     <div className="prose prose-invert max-w-none tone_gray_200">
-                                        <ReactMarkdown>{explanation}</ReactMarkdown>
+                                        <MathRenderer content={String(explanation || '')} markdown />
                                     </div>
+                                    {ragMeta?.sourceChunks?.length > 0 && (
+                                        <NCERTSourcePanel
+                                            sourceChunks={ragMeta.sourceChunks}
+                                            chapterTitle={book.title}
+                                            ncertBadge={ragMeta.trustBadge}
+                                        />
+                                    )}
                                     <Button className="w-full space_mt_6 space_py_3 font-bold text-lg radius_xl" onClick={() => setExplanation(null)}>
                                         Got it!
                                     </Button>

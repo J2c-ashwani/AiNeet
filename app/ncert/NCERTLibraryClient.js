@@ -72,7 +72,15 @@ export default function NCERTLibraryClient() {
                             color: activeSubject === s ? 'var(--primary)' : 'var(--text-secondary)',
                             fontWeight: 700, textTransform: 'capitalize',
                         }}>
-                            {s === 'all' ? '📖 All' : `${SUBJECT_ICONS[s]} ${s}`}
+                            {s === 'all' ? (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                    <Icon name="BookOpen" size={16} /> All
+                                </span>
+                            ) : (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                    {SUBJECT_ICONS[s]} {s}
+                                </span>
+                            )}
                         </Button>
                     ))}
                     <div style={{ borderLeft: '1px solid var(--border)', padding: '0 12px' }} />

@@ -1,10 +1,20 @@
-import { Icon } from '@/components/ui/Icon';
 import { ImageResponse } from '@vercel/og';
 import { getDb } from '@/lib/core/db';
-import { calculateNEETScore } from '@/lib/scoring';
 import { sanitizeString } from '@/lib/validate';
 
 export const runtime = 'edge';
+
+const OG_THEME = {
+    bg: '#0a0e1a',
+    card: 'rgba(17, 24, 39, 0.85)',
+    textPrimary: '#f1f5f9',
+    textSlate: '#cbd5e1',
+    textMuted: '#94a3b8',
+    brand: '#a5b4fc',
+    score: '#38bdf8',
+    band: '#10b981',
+    streak: '#f59e0b',
+};
 
 export async function GET(request) {
     try {
@@ -30,12 +40,11 @@ export async function GET(request) {
             return new Response('Test not found', { status: 404 });
         }
 
-        // flatten the relationship
-        test.name = test.users?.name;
-        test.streak = test.users?.streak;
+        test.name = test.users?.name || 'Aspirant';
+        test.streak = test.users?.streak || 0;
 
         const score = test.score || 0;
-        const totalMarks = (test.correct_count + test.incorrect_count + test.unanswered_count) * 4;
+        const totalMarks = Math.max(4, ((test.correct_count || 0) + (test.incorrect_count || 0) + (test.unanswered_count || 0)) * 4);
 
         let scoreBand = 'Practice score';
         if (score > 650) scoreBand = 'Elite score band';
@@ -52,14 +61,16 @@ export async function GET(request) {
                         flexDirection: 'column',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        backgroundImage: 'radial-gradient(circle at 20% 50%, rgba(99, 102, 241, 0.15) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(139, 92, 246, 0.1) 0%, transparent 50%)',
+                        backgroundColor: OG_THEME.bg,
+                        backgroundImage: 'radial-gradient(circle at 20% 50%, rgba(99, 102, 241, 0.25) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(139, 92, 246, 0.2) 0%, transparent 50%)',
+                        color: OG_THEME.textPrimary,
                         fontFamily: 'sans-serif',
                         padding: 40,
                     }}
                 >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 15, marginBottom: 40 }}>
-                        <div ><Icon name="Brain" /></div>
-                        <div style={{ fontWeight: 'bold', }}>AI NEET Coach</div>
+                        <div style={{ fontSize: 32 }}>🧠</div>
+                        <div style={{ fontWeight: 'bold', fontSize: 30, color: OG_THEME.brand }}>AI NEET Coach</div>
                     </div>
 
                     <div
@@ -68,36 +79,38 @@ export async function GET(request) {
                             flexDirection: 'column',
                             alignItems: 'center',
                             padding: '50px 80px',
-                            border: '2px solid rgba(99, 102, 241, 0.3)',
+                            backgroundColor: OG_THEME.card,
+                            borderRadius: 24,
+                            border: '2px solid rgba(99, 102, 241, 0.4)',
                             boxShadow: '0 20px 50px rgba(0,0,0,0.5)',
                         }}
                     >
-                        <div style={{ marginBottom: 10 }}>
-                            {test.name}'s Score
+                        <div style={{ marginBottom: 10, fontSize: 28, color: OG_THEME.textSlate }}>
+                            {test.name}&apos;s Score
                         </div>
                         <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 20 }}>
-                            <div style={{ fontWeight: '900', lineHeight: '1' }}>
+                            <div style={{ fontWeight: '900', fontSize: 96, lineHeight: '1', color: OG_THEME.score }}>
                                 {score}
                             </div>
-                            <div style={{ fontWeight: 'bold', marginLeft: 8 }}>
+                            <div style={{ fontWeight: 'bold', fontSize: 36, marginLeft: 8, color: OG_THEME.textMuted }}>
                                 /{totalMarks}
                             </div>
                         </div>
 
-                        <div style={{ display: 'flex', gap: 30, marginTop: 30 }}>
+                        <div style={{ display: 'flex', gap: 40, marginTop: 24 }}>
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                                <div style={{ textTransform: 'uppercase', letterSpacing: 2 }}>Band</div>
-                                <div style={{ fontWeight: 'bold', marginTop: 8 }}>{scoreBand}</div>
+                                <div style={{ textTransform: 'uppercase', letterSpacing: 2, fontSize: 16, color: OG_THEME.textMuted }}>Band</div>
+                                <div style={{ fontWeight: 'bold', fontSize: 24, marginTop: 8, color: OG_THEME.band }}>{scoreBand}</div>
                             </div>
-                            <div style={{ width: 2, }}></div>
+                            <div style={{ width: 2, backgroundColor: 'rgba(255,255,255,0.15)' }} />
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                                <div style={{ textTransform: 'uppercase', letterSpacing: 2 }}>Streak</div>
-                                <div style={{ fontWeight: 'bold', marginTop: 8 }}><Icon name="Flame" /> {test.streak} Days</div>
+                                <div style={{ textTransform: 'uppercase', letterSpacing: 2, fontSize: 16, color: OG_THEME.textMuted }}>Streak</div>
+                                <div style={{ fontWeight: 'bold', fontSize: 24, marginTop: 8, color: OG_THEME.streak }}>🔥 {test.streak} Days</div>
                             </div>
                         </div>
                     </div>
 
-                    <div style={{ marginTop: 50, fontWeight: 'bold' }}>
+                    <div style={{ marginTop: 40, fontWeight: 'bold', fontSize: 22, color: OG_THEME.textMuted }}>
                         Can you beat this score? → aineetcoach.com
                     </div>
                 </div>

@@ -233,12 +233,20 @@ export default function TestPage({ params }) {
         return () => window.removeEventListener('neet:offline_queue_synced', handleOfflineSync);
     }, [testId]);
 
+    // Keep latest handleSubmit reference for stale-closure-free timer expiry
+    const handleSubmitRef = useRef(null);
+
     // ─── Timer ───
     useEffect(() => {
-        if (!testData || timeLeft <= 0 || offlineSyncPending || recoveryState !== 'none') return;
+        if (!testData || offlineSyncPending || recoveryState !== 'none') return;
         const timer = setInterval(() => {
             setTimeLeft(prev => {
-                if (prev <= 1) { handleSubmit(); return 0; }
+                if (prev <= 0) return 0;
+                if (prev === 1) {
+                    clearInterval(timer);
+                    setTimeout(() => handleSubmitRef.current?.(), 0);
+                    return 0;
+                }
                 return prev - 1;
             });
         }, 1000);
@@ -382,6 +390,8 @@ export default function TestPage({ params }) {
         trackTime();
         handleSubmitDirect(null);
     };
+
+    handleSubmitRef.current = handleSubmit;
 
     // ─── P0-1: Recovery Prompt UI ───
     if (recoveryState === 'prompt') {

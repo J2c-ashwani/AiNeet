@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Educator Dashboard | NEET Coach' };
 
 export default async function EducatorDashboard({ searchParams }) {
+    const resolvedSearchParams = await searchParams;
     const supabase = await createSupabaseServerClient();
     const { data: { user } } = await supabase.auth.getUser();
 
@@ -37,7 +38,7 @@ export default async function EducatorDashboard({ searchParams }) {
     }
 
     // 2. The Time Toggle State
-    const daysLimit = searchParams.days === '30' ? 30 : 7;
+    const daysLimit = resolvedSearchParams?.days === '30' ? 30 : 7;
 
     // 3. Fast JSON Aggregation (Offloads computation onto Postgres Engine)
     const { data: analyticsPayload, error: rpcError } = await supabase.rpc('get_classroom_analytics', { 
@@ -74,10 +75,10 @@ export default async function EducatorDashboard({ searchParams }) {
 
             {/* Time Filter Toggle */}
             <div className="flex gap-2 space_mb_8 border-b line_gray_800 space_pb_4">
-                <a href="/educator?days=7" className={`block px-4 py-2 rounded-md ${daysLimit === 7 ? 'bg-primary text-white font-bold' : 'text-gray-400 hover:text-white'}`}>
+                <a href="/educator?days=7" className={`btn ${daysLimit === 7 ? 'btn-primary' : 'btn-ghost'}`}>
                     Last 7 Days
                 </a>
-                <a href="/educator?days=30" className={`block px-4 py-2 rounded-md ${daysLimit === 30 ? 'bg-primary text-white font-bold' : 'text-gray-400 hover:text-white'}`}>
+                <a href="/educator?days=30" className={`btn ${daysLimit === 30 ? 'btn-primary' : 'btn-ghost'}`}>
                     Last 30 Days
                 </a>
                 <EducatorExportButton />

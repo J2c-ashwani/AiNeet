@@ -13,52 +13,15 @@ class NativeAnalyticsScreen extends StatefulWidget {
 
 class _NativeAnalyticsScreenState extends State<NativeAnalyticsScreen> {
   final NeetApiClient _apiClient = NeetApiClient();
-  bool _isLoading = false;
+  bool _isLoading = true;
+  bool _hasError = false;
   Map<String, dynamic>? _performanceData;
 
   @override
   void initState() {
     super.initState();
-    _setFallbackPerformance();
     _loadCachedPerformance();
     _loadPerformance();
-  }
-
-  void _setFallbackPerformance() {
-    _performanceData = {
-      'overallStats': {
-        'total_tests': 12,
-        'avg_accuracy': 74.5,
-        'avg_score': 536.0,
-        'best_score': 620.0,
-      },
-      'rankPrediction': {
-        'predictedScore': 560,
-        'predictedRank': 55000,
-        'percentile': 94.2,
-        'improvementProbability': 82,
-        'collegePossibility': 'High probability for Government Medical College',
-      },
-      'subjectPerformance': [
-        {'name': 'Biology', 'avg_accuracy': 78, 'total_attempted': 140, 'total_correct': 109, 'color': '#22c55e'},
-        {'name': 'Chemistry', 'avg_accuracy': 65, 'total_attempted': 90, 'total_correct': 58, 'color': '#06b6d4'},
-        {'name': 'Physics', 'avg_accuracy': 58, 'total_attempted': 90, 'total_correct': 52, 'color': '#6366f1'},
-      ],
-      'weakAreas': [
-        {'topic_name': 'Rotational Dynamics', 'chapter_name': 'System of Particles', 'subject_name': 'Physics', 'accuracy': 38.0},
-      ],
-      'strongAreas': [
-        {'topic_name': 'Cell Organelles', 'chapter_name': 'Cell: The Unit of Life', 'subject_name': 'Biology', 'accuracy': 92.0},
-      ],
-      'chapterStrength': [
-        {'name': 'Current Electricity', 'accuracy': 85},
-        {'name': 'Cell Cycle', 'accuracy': 90},
-        {'name': 'Chemical Bonding', 'accuracy': 75},
-      ],
-      'testHistory': [
-        {'type': 'custom', 'score': 540, 'total_questions': 45, 'correct_count': 34, 'completed_at': '2026-11-18T10:00:00.000Z'},
-      ],
-    };
   }
 
   Future<void> _loadCachedPerformance() async {
@@ -72,19 +35,27 @@ class _NativeAnalyticsScreenState extends State<NativeAnalyticsScreen> {
   }
 
   Future<void> _loadPerformance() async {
+    setState(() {
+      if (_performanceData == null) _isLoading = true;
+      _hasError = false;
+    });
     try {
       final res = await _apiClient.getPerformance();
       if (mounted) {
         setState(() {
           _isLoading = false;
-          if (res.data != null && res.data is Map<String, dynamic>) {
+          if (res.statusCode == 200 && res.data is Map<String, dynamic>) {
             _performanceData = res.data as Map<String, dynamic>;
+            OfflineCacheService.cacheUserData('performance', _performanceData, ttlSeconds: 3600);
           }
         });
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+          if (_performanceData == null) _hasError = true;
+        });
       }
     }
   }
@@ -124,7 +95,64 @@ class _NativeAnalyticsScreenState extends State<NativeAnalyticsScreen> {
           color: NeetTokens.accentPrimary,
           child: _isLoading && _performanceData == null
               ? Center(child: CircularProgressIndicator(color: NeetTokens.accentGlow))
-              : ListView(
+              : (_performanceData == null || totalTests == 0)
+                  ? ListView(
+                      padding: const EdgeInsets.all(24),
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: NeetTokens.bgSecondary,
+                            borderRadius: BorderRadius.circular(NeetTokens.radiusLg),
+                            border: Border.all(color: NeetTokens.border),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                _hasError ? Icons.cloud_off_rounded : Icons.insights_outlined,
+                                color: _hasError ? NeetTokens.warning : NeetTokens.accentPrimary,
+                                size: 42,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                _hasError ? 'Unable to Load Analytics' : 'No Analytics Recorded Yet',
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: NeetTokens.textPrimary),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _hasError
+                                    ? 'Could not reach the server. Pull down or tap Retry once connected.'
+                                    : 'Complete your first NEET mock or custom practice test to unlock your real Rank Predictor and accuracy breakdown.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 13, color: NeetTokens.textMuted, height: 1.4),
+                              ),
+                              const SizedBox(height: 20),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  ElevatedButton(
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(builder: (_) => const NativeTestConfigureScreen()),
+                                      );
+                                    },
+                                    style: ElevatedButton.styleFrom(backgroundColor: NeetTokens.accentPrimary),
+                                    child: const Text('Start Practice Test', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  OutlinedButton(
+                                    onPressed: _loadPerformance,
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  : ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
                     // Top 4 Stat Cards
@@ -138,16 +166,17 @@ class _NativeAnalyticsScreenState extends State<NativeAnalyticsScreen> {
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        Expanded(child: _buildStatCard('Avg Score', '$avgScore / 720', Icons.analytics_outlined, NeetTokens.chemistryColor)),
+                        Expanded(child: _buildStatCard('Avg Score', '$avgScore pts', Icons.analytics_outlined, NeetTokens.chemistryColor)),
                         const SizedBox(width: 10),
-                        Expanded(child: _buildStatCard('Best Score', '$bestScore / 720', Icons.emoji_events_outlined, NeetTokens.physicsColor)),
+                        Expanded(child: _buildStatCard('Best Score', '$bestScore pts', Icons.emoji_events_outlined, NeetTokens.physicsColor)),
                       ],
                     ),
                     const SizedBox(height: 20),
 
-                    // AI Rank Prediction Card
-                    _buildRankPredictionCard(rankPrediction),
-                    const SizedBox(height: 20),
+                    if (rankPrediction.isNotEmpty) ...[
+                      _buildRankPredictionCard(rankPrediction),
+                      const SizedBox(height: 20),
+                    ],
 
                     // Subject Performance Section
                     Text('Subject-wise Accuracy', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: NeetTokens.textPrimary)),

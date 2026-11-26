@@ -12,11 +12,8 @@ export async function POST(request) {
         if (!decoded) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
 
         let _body;
-
-        try { _body = await request.json(); } catch (parseErr) {
-
+        try { _body = await request.json(); } catch {
             return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
-
         }
 
         const { subjects, chapters, chapter_name, topics, questionCount } = _body;
@@ -30,32 +27,60 @@ export async function POST(request) {
 
         const SUBJECT_MAP = { 'physics': 1, 'chemistry': 2, 'biology': 3, '1': 1, '2': 2, '3': 3, 1: 1, 2: 2, 3: 3 };
         const normalizedSubjectIds = (subjects && subjects.length > 0)
-            ? subjects.map(s => SUBJECT_MAP[String(s).toLowerCase()] || Number(s)).filter(id => !isNaN(id) && id > 0)
+            ? subjects.map(s => SUBJECT_MAP[String(s).toLowerCase()] || Number(s)).filter(id => Number.isInteger(id) && id > 0)
             : null;
 
-        let chapterIds = chapters ? chapters.map(c => Number(c)).filter(id => !isNaN(id) && id > 0) : [];
-        if (chapter_name) {
-            const cleanName = chapter_name.replace(/[^a-zA-Z0-9 ]/g, '');
-            // Simple approach: matching first few words
-            const words = cleanName.split(' ').slice(0, 2).join('%');
-            const { data: matchedChapter } = await supabase.from('chapters').select('id').ilike('name', `%${words}%`).limit(1).maybeSingle();
+        let chapterIds = [];
+        const chapterStringNames = [];
+        if (Array.isArray(chapters)) {
+            for (const c of chapters) {
+                const n = Number(c);
+                if (Number.isInteger(n) && n > 0) chapterIds.push(n);
+                else if (typeof c === 'string' && c.trim().length > 1) chapterStringNames.push(c.trim());
+            }
+        }
+        if (chapter_name) chapterStringNames.push(chapter_name.trim());
 
-            if (matchedChapter) {
-                chapterIds.push(matchedChapter.id);
-            } else {
-                return NextResponse.json({ error: 'Our syllabus database is syncing with this specific NCERT chapter name. Please try another chapter.' }, { status: 404 });
+        if (chapterStringNames.length > 0) {
+            const { data: allChapters } = await supabase.from('chapters').select('id, name');
+            for (const rawName of chapterStringNames) {
+                const lower = rawName.toLowerCase();
+                const words = rawName.replace(/[^a-zA-Z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length >= 3);
+                const match = (allChapters || []).find(c => {
+                    const cLow = c.name.toLowerCase();
+                    return cLow === lower || cLow.includes(lower) || lower.includes(cLow) ||
+                        (words.length > 0 && words.every(w => cLow.includes(w.toLowerCase())));
+                });
+                if (match && !chapterIds.includes(match.id)) chapterIds.push(match.id);
+            }
+            if (chapter_name && chapterIds.length === 0) {
+                return NextResponse.json({ error: 'No matching NCERT chapter found for this name.' }, { status: 404 });
             }
         }
 
-        const normalizedTopicIds = (topics && topics.length > 0)
-            ? topics.map(t => Number(t)).filter(id => !isNaN(id) && id > 0)
-            : null;
+        const normalizedTopicIds = [];
+        const topicNames = [];
+        if (Array.isArray(topics)) {
+            for (const t of topics) {
+                const n = Number(t);
+                if (Number.isInteger(n) && n > 0) normalizedTopicIds.push(n);
+                else if (typeof t === 'string' && t.trim().length > 1) topicNames.push(t.trim());
+            }
+        }
+        if (topicNames.length > 0) {
+            const { data: allTopics } = await supabase.from('topics').select('id, name');
+            for (const rawT of topicNames) {
+                const low = rawT.toLowerCase();
+                const match = (allTopics || []).find(t => t.name.toLowerCase() === low || t.name.toLowerCase().includes(low));
+                if (match && !normalizedTopicIds.includes(match.id)) normalizedTopicIds.push(match.id);
+            }
+        }
 
-        let query = supabase.from('questions').select('*').eq('is_pyq', 1);
+        let query = supabase.from('questions').select('*, subjects(name)').eq('is_pyq', 1);
 
-        if (normalizedTopicIds && normalizedTopicIds.length > 0) {
+        if (normalizedTopicIds.length > 0) {
             query = query.in('topic_id', normalizedTopicIds);
-        } else if (chapterIds && chapterIds.length > 0) {
+        } else if (chapterIds.length > 0) {
             query = query.in('chapter_id', chapterIds);
         } else if (normalizedSubjectIds && normalizedSubjectIds.length > 0) {
             query = query.in('subject_id', normalizedSubjectIds);
@@ -73,7 +98,7 @@ export async function POST(request) {
 
         const testId = randomUUID();
         const totalMarks = questions.length * 4;
-        const config = JSON.stringify({ subjects, chapters, topics, type: 'pyq', questionCount: questions.length });
+        const config = JSON.stringify({ subjects, chapters: chapterIds, topics: normalizedTopicIds, type: 'pyq', questionCount: questions.length });
 
         await safeInsert('tests', {
             id: testId,
@@ -88,10 +113,14 @@ export async function POST(request) {
             userId: decoded.id,
         });
 
+        const SUBJECT_NAMES = { 1: 'Physics', 2: 'Chemistry', 3: 'Biology' };
         const clientQuestions = questions.map((q, idx) => ({
             id: q.id, index: idx + 1, text: q.text,
             option_a: q.option_a, option_b: q.option_b, option_c: q.option_c, option_d: q.option_d,
-            difficulty: q.difficulty, subject_id: q.subject_id, chapter_id: q.chapter_id,
+            difficulty: q.difficulty,
+            subject: q.subjects?.name || SUBJECT_NAMES[q.subject_id] || 'Science',
+            subject_id: q.subject_id, chapter_id: q.chapter_id,
+            topic_id: q.topic_id,
             year_asked: q.year_asked, exam_name: q.exam_name
         }));
 

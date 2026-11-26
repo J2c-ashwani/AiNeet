@@ -23,10 +23,10 @@ class NativeProfileScreen extends StatefulWidget {
 
 class _NativeProfileScreenState extends State<NativeProfileScreen> {
   final NeetApiClient _apiClient = NeetApiClient();
-  String _userEmail = 'student@neet.ac.in';
+  String _userEmail = '';
   String _userName = 'NEET Aspirant';
-  int _userXp = 450;
-  int _userStreak = 7;
+  int _userXp = 0;
+  int _userStreak = 0;
   List<dynamic> _achievements = [];
 
   static const List<Map<String, dynamic>> _defaultBadges = [
@@ -35,21 +35,21 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
       'title': 'First Drill',
       'icon': '🎯',
       'desc': 'Completed your first practice test',
-      'unlocked': true,
+      'unlocked': false,
     },
     {
       'id': 'streak_7',
       'title': '7-Day Streak',
       'icon': '🔥',
       'desc': 'Studied 7 consecutive days',
-      'unlocked': true,
+      'unlocked': false,
     },
     {
       'id': 'duel_victor',
       'title': 'Duel Victor',
       'icon': '⚔️',
       'desc': 'Challenged a peer in 1v1 Battleground',
-      'unlocked': true,
+      'unlocked': false,
     },
     {
       'id': 'accuracy_90',
@@ -90,8 +90,8 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
         if (email != null) _userEmail = email;
         if (cachedProfile is Map<String, dynamic>) {
           _userName = cachedProfile['name'] as String? ?? 'NEET Aspirant';
-          _userXp = cachedProfile['xp'] as int? ?? 450;
-          _userStreak = cachedProfile['streak'] as int? ?? 7;
+          _userXp = cachedProfile['xp'] as int? ?? 0;
+          _userStreak = cachedProfile['streak'] as int? ?? 0;
         }
         if (cachedAchievements is Map<String, dynamic>) {
           _achievements = (cachedAchievements['badges'] as List<dynamic>?) ?? [];
@@ -129,6 +129,7 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
   Future<void> _handleLogout() async {
     NeetTokens.hapticMedium();
     await SecureStorageService.clearSession();
+    await OfflineCacheService.clearAll();
     widget.onLogout();
   }
 
@@ -461,7 +462,7 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: NeetTokens.textMuted),
                 ),
                 Text(
-                  '${_achievements.isNotEmpty ? _achievements.length : 3}/6 Unlocked',
+                  '${_defaultBadges.where((b) => (b['id'] == 'streak_7' && _userStreak >= 7) || _achievements.any((a) => a['achievement_id'] == b['id'] || a['badge_name'] == b['title'])).length}/${_defaultBadges.length} Unlocked',
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: NeetTokens.accentPrimary),
                 ),
               ],
@@ -530,7 +531,7 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
         itemCount: _defaultBadges.length,
         itemBuilder: (context, index) {
           final b = _defaultBadges[index];
-          final isUnlocked = (b['unlocked'] as bool) ||
+          final isUnlocked = (b['id'] == 'streak_7' && _userStreak >= 7) ||
               _achievements.any((a) => a['achievement_id'] == b['id'] || a['badge_name'] == b['title']);
 
           return Container(

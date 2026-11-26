@@ -18,7 +18,23 @@ export async function POST(request) {
         } catch (parseErr) {
             return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
         }
-        const { name, email, password, targetYear, referralCode, tracking } = body;
+        const { name, email, password, targetYear, referralCode, tracking, resend } = body;
+
+        // Handle explicit OTP resend requests gracefully
+        if (resend === true) {
+            if (!email || !validateEmail(email)) {
+                return NextResponse.json({ error: 'Valid email is required to resend OTP' }, { status: 400 });
+            }
+            const supabaseAuthResend = await createSupabaseServerClient();
+            const { error: resendErr } = await supabaseAuthResend.auth.resend({
+                type: 'signup',
+                email: email.toLowerCase().trim(),
+            });
+            if (resendErr) {
+                return NextResponse.json({ error: resendErr.message || 'Could not resend verification code' }, { status: 400 });
+            }
+            return NextResponse.json({ success: true, message: 'Verification code resent cleanly.' });
+        }
 
         // Rate Limiting (5 req/min per IP)
         const ip = request.headers.get('x-forwarded-for') || 'unknown';
@@ -109,13 +125,11 @@ export async function POST(request) {
             }
         }
 
-        const passwordHash = crypto.createHash('sha256').update(password).digest('hex');
-
         await safeInsert('users', {
             id,
             name: cleanName,
             email: cleanEmail,
-            password_hash: passwordHash,
+            password_hash: 'supabase_auth_managed',
             target_year: parseInt(targetYear) || 2027,
             referral_code: myReferralCode,
             referred_by: referredBy,

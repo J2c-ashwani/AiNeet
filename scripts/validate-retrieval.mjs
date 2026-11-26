@@ -10,6 +10,7 @@
 
 import dotenv from 'dotenv';
 import pkg from 'pg';
+import { embedTextWithGemini } from '../lib/gemini-client.js';
 const { Pool } = pkg;
 
 // ─── Config ──────────────────────────────────────────────────────────────────
@@ -125,27 +126,11 @@ const pool = new Pool({ connectionString: dbUrl, ssl: { rejectUnauthorized: fals
 // ─── Embedding helper ─────────────────────────────────────────────────────────
 
 async function getEmbedding(text) {
-    const apiKey = getGeminiApiKey();
-    const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${EMBED_MODEL}:embedContent?key=${apiKey}`,
-        {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ model: `models/${EMBED_MODEL}`, content: { parts: [{ text }] } }),
-        }
-    );
-    if (!res.ok) {
-        let errorMsg = `Embedding API error: ${res.status}`;
-        try {
-            const errData = await res.json();
-            if (errData.error && errData.error.message) {
-                errorMsg += ` - ${errData.error.message}`;
-            }
-        } catch (e) {}
-        throw new Error(errorMsg);
-    }
-    const data = await res.json();
-    const values = data.embedding.values;
+    const values = await embedTextWithGemini({
+        text,
+        taskType: 'RETRIEVAL_QUERY',
+        model: EMBED_MODEL,
+    });
     if (!Array.isArray(values) || values.length !== EMBED_DIMS) {
         throw new Error(`Unexpected embedding dimension: expected ${EMBED_DIMS}, got ${values?.length || 0}`);
     }

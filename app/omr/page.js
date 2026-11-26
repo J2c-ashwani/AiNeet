@@ -317,7 +317,7 @@ export default function OMRScannerPage() {
         <div className="page omr-wrapper">
 
             <header className="omr-header">
-                <span className="omr-header-icon"><Icon name="Star" size={16} /></span>
+                <span className="omr-header-icon"><Icon name="ScanLine" size={24} /></span>
                 <h1 className="omr-title">OMR Scanner</h1>
                 <p className="omr-subtitle">Scan your offline answer sheet &amp; get instant results</p>
             </header>
@@ -340,11 +340,11 @@ export default function OMRScannerPage() {
                         {/* Correct / Wrong / Skipped stats */}
                         <div className="omr-stats-container">
                             <div className="omr-stat-box omr-stat-box--correct">
-                                <div className="omr-stat-val--correct"><Icon name="Star" size={16} /> {finalResult.correct || 0}</div>
+                                <div className="omr-stat-val--correct"><Icon name="CheckCircle" size={16} /> {finalResult.correct || 0}</div>
                                 <div className="omr-stat-label">Correct</div>
                             </div>
                             <div className="omr-stat-box omr-stat-box--wrong">
-                                <div className="omr-stat-val--wrong"><Icon name="Star" size={16} /> {finalResult.wrong || 0}</div>
+                                <div className="omr-stat-val--wrong"><Icon name="XCircle" size={16} /> {finalResult.wrong || 0}</div>
                                 <div className="omr-stat-label">Wrong</div>
                             </div>
                             <div className="omr-stat-box omr-stat-box--skipped">
@@ -480,7 +480,7 @@ export default function OMRScannerPage() {
                                 className="omr-capture-btn omr-capture-btn--camera"
                                 variant="ghost"
                             >
-                                <span className="omr-capture-icon"><Icon name="Star" size={16} /></span>
+                                <span className="omr-capture-icon"><Icon name="Camera" size={20} /></span>
                                 <span className="omr-capture-title">Take Photo</span>
                                 <span className="omr-capture-subtitle">Open camera</span>
                             </Button>
@@ -491,7 +491,7 @@ export default function OMRScannerPage() {
                                 className="omr-capture-btn omr-capture-btn--gallery"
                                 variant="ghost"
                             >
-                                <span className="omr-capture-icon"><Icon name="Star" size={16} /></span>
+                                <span className="omr-capture-icon"><Icon name="Upload" size={20} /></span>
                                 <span className="omr-capture-title">Upload from Gallery</span>
                                 <span className="omr-capture-subtitle">Photo or PDF</span>
                             </Button>
@@ -519,7 +519,7 @@ export default function OMRScannerPage() {
                             <Card className="omr-preview-card">
                                 {fileInfo?.isPdf ? (
                                     <div className="omr-preview-pdf">
-                                        <span className="omr-preview-pdf-icon"><Icon name="Star" size={16} /></span>
+                                        <span className="omr-preview-pdf-icon"><Icon name="FileText" size={24} /></span>
                                         <span className="omr-preview-pdf-title">PDF Uploaded</span>
                                         <div className="omr-preview-pdf-size">{fileInfo.sizeLabel}</div>
                                     </div>

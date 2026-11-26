@@ -46,7 +46,7 @@ export default function PricingModal({ isOpen, onClose, userPlan }) {
 
                         <ul className="space-y-4 space_mb_8 flex-1">
                             <li className="flex items-center tone_gray_300">
-                                <Icon name="Check" size={18} className="tone_green_500 space_mr_2" /> 50 AI Doubts / month
+                                <Icon name="Check" size={18} className="tone_green_500 space_mr_2" /> 50 AI Doubts / day
                             </li>
                             <li className="flex items-center tone_gray_300">
                                 <Icon name="Check" size={18} className="tone_green_500 space_mr_2" /> 20 AI Tests / month
@@ -79,10 +79,10 @@ export default function PricingModal({ isOpen, onClose, userPlan }) {
 
                         <ul className="space-y-4 space_mb_8 flex-1">
                             <li className="flex items-center tone_gray_300">
-                                <Icon name="Sparkles" size={18} className="tone_purple_400 space_mr_2" /> 200 AI Doubts / month
+                                <Icon name="Sparkles" size={18} className="tone_purple_400 space_mr_2" /> 200 AI Doubts / day
                             </li>
                             <li className="flex items-center tone_gray_300">
-                                <Icon name="Sparkles" size={18} className="tone_purple_400 space_mr_2" /> 100 AI Tests / month
+                                <Icon name="Sparkles" size={18} className="tone_purple_400 space_mr_2" /> 100 AI Tests / month + Snap &amp; Solve
                             </li>
                             <li className="flex items-center tone_gray_300">
                                 <Icon name="Sparkles" size={18} className="tone_purple_400 space_mr_2" /> Priority Support
@@ -96,7 +96,8 @@ export default function PricingModal({ isOpen, onClose, userPlan }) {
                             onClick={() => handleSubscribe('premium')}
                             disabled={submittingPlan !== null || userPlan === 'premium'}
                             loading={submittingPlan === 'premium'}
-                            className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 tone_white font-bold space_py_3 radius_xl transition-all shadow-lg shadow-purple-900/30"
+                            className="w-full tone_white font-bold space_py_3 radius_xl transition-all"
+                            style={{ background: 'var(--accent-gradient)', border: 'none', boxShadow: '0 8px 24px rgba(139, 92, 246, 0.35)' }}
                         >
                             {userPlan === 'premium' ? 'Current Plan' : 'Get Premium'}
                         </Button>

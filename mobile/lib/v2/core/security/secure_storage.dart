@@ -31,26 +31,48 @@ class SecureStorageService {
   }
 
   static Future<String?> getAuthToken() async {
-    return await _storage.read(key: _keyAuthToken);
+    try {
+      return await _storage.read(key: _keyAuthToken);
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<String?> getRefreshToken() async {
-    return await _storage.read(key: _keyRefreshToken);
+    try {
+      return await _storage.read(key: _keyRefreshToken);
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<String?> getUserId() async {
-    return await _storage.read(key: _keyUserId);
+    try {
+      return await _storage.read(key: _keyUserId);
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<String?> getUserEmail() async {
-    return await _storage.read(key: _keyUserEmail);
+    try {
+      return await _storage.read(key: _keyUserEmail);
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<String?> getUserName() async {
-    return await _storage.read(key: _keyUserName);
+    try {
+      return await _storage.read(key: _keyUserName);
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<void> clearSession() async {
-    await _storage.deleteAll();
+    try {
+      await _storage.deleteAll();
+    } catch (_) {}
   }
 }

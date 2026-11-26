@@ -33,8 +33,13 @@ export async function POST(request) {
             password: password
         });
 
-        // If email was unconfirmed from the previous OTP flow, auto-confirm it in Supabase and retry login
-        if (authError && authError.message?.toLowerCase().includes('email not confirmed')) {
+        // Require explicit email verification when REQUIRE_EMAIL_CONFIRMATION=true;
+        // otherwise keep backward compatibility for accounts created during email-OTP transition.
+        if (
+            process.env.REQUIRE_EMAIL_CONFIRMATION !== 'true' &&
+            authError &&
+            authError.message?.toLowerCase().includes('email not confirmed')
+        ) {
             try {
                 const { data: dbUser } = await supabaseAdmin
                     .from('users')

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GEMINI_MODELS, generateContentWithGemini } from '@/lib/gemini-client';
 import { getDb } from '@/lib/core/db';
 import { safeInsert } from '@/lib/core/db-safe';
 import { getUserFromRequest } from '@/lib/core/auth';
@@ -102,9 +102,6 @@ export async function POST(request) {
 
         const scanReferenceJson = serializeOmrScanReference(scanReference);
 
-        const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-        const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' });
-
         const prompt = `
             You are an expert Optical Mark Recognition (OMR) scanner system. 
             A student has uploaded a photograph of their physical NEET OMR bubble sheet.
@@ -133,8 +130,12 @@ export async function POST(request) {
         
         let rawOutput;
         try {
-            const result = await model.generateContent([prompt, imagePart]);
-            rawOutput = await result.response.text();
+            const { text } = await generateContentWithGemini({
+                model: GEMINI_MODELS.FLASH,
+                fallbackModels: [GEMINI_MODELS.PRO],
+                contents: [prompt, imagePart],
+            });
+            rawOutput = text;
         } catch (genErr) {
             console.error("Gemini API Error:", genErr);
             await safeInsert('omr_retry_queue', {
