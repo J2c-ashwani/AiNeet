@@ -173,7 +173,8 @@ export default function ResultsPage({ params }) {
                         variant="success"
                         className="results-share-btn"
                         onClick={() => {
-                            const text = `I just scored ${score.scaledScore}/720 on my AI NEET Mock Test! ⚡\n\nCheck out my scorecard and rank prediction here:\nhttps://aineetcoach.com/test/${testId}/share`;
+                            const origin = typeof window !== 'undefined' ? window.location.origin : 'https://aineet.onrender.com';
+                            const text = `I just scored ${score.scaledScore}/720 on my AI NEET Mock Test! ⚡\n\nCheck out my scorecard and rank prediction here:\n${origin}/test/${testId}/share`;
                             openWhatsAppShare(text);
                         }}
                     >

@@ -67,7 +67,7 @@ class _NativeBattlegroundScreenState extends State<NativeBattlegroundScreen> {
       setState(() => _isCreatingDuel = false);
 
       if (res.statusCode == 200 && res.data != null) {
-        final shareUrl = res.data['shareUrl']?.toString() ?? 'https://aineetcoach.com/challenge';
+        final shareUrl = res.data['shareUrl']?.toString() ?? '${NeetApiClient.defaultBaseUrl}/challenge';
         final challengeId = res.data['challengeId']?.toString() ?? '';
         _showDuelShareSheet(shareUrl, challengeId);
       } else {
@@ -394,7 +394,7 @@ class _NativeBattlegroundScreenState extends State<NativeBattlegroundScreen> {
               ElevatedButton.icon(
                 onPressed: () async {
                   NeetTokens.hapticMedium();
-                  final text = '🏆 Join my live NEET Battleground Room on AI NEET Coach!\nRoom Code: $inviteCode\nCompete live with up to 200 students: https://aineetcoach.com/battleground';
+                  final text = '🏆 Join my live NEET Battleground Room on AI NEET Coach!\nRoom Code: $inviteCode\nCompete live with up to 200 students: ${NeetApiClient.defaultBaseUrl}/battleground';
                   final whatsappUri = Uri.parse('https://api.whatsapp.com/send?text=${Uri.encodeComponent(text)}');
                   if (await canLaunchUrl(whatsappUri)) {
                     await launchUrl(whatsappUri, mode: LaunchMode.externalApplication);

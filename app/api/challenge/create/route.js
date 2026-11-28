@@ -4,6 +4,7 @@ import { getUserFromRequest } from '@/lib/core/auth';
 import { safeInsert } from '@/lib/core/db-safe';
 import { randomUUID } from 'crypto';
 import { checkUsageLimit } from '@/lib/plan_gate';
+import { getPublicBaseUrl } from '@/lib/core/url';
 
 export async function POST(request) {
     try {
@@ -60,10 +61,11 @@ export async function POST(request) {
             userId: decoded.id,
         });
 
+        const baseUrl = getPublicBaseUrl(request);
         return NextResponse.json({
             success: true,
             challengeId,
-            shareUrl: `https://aineetcoach.com/challenge/${challengeId}`,
+            shareUrl: `${baseUrl}/challenge/${challengeId}`,
             remaining: usage.remaining,
         });
 

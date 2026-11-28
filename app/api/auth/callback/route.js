@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/utils/supabase/server';
+import { getDb } from '@/lib/core/db';
 
 export async function GET(request) {
     const { searchParams, origin } = new URL(request.url);
@@ -14,9 +15,28 @@ export async function GET(request) {
         const supabase = await createSupabaseServerClient();
         
         try {
-            const { error } = await supabase.auth.exchangeCodeForSession(code);
+            const { data, error } = await supabase.auth.exchangeCodeForSession(code);
             
             if (!error) {
+                // Ensure public.users row exists for OAuth users before redirecting into app
+                const authUser = data?.user;
+                if (authUser?.id) {
+                    const adminDb = await getDb();
+                    const emailLower = (authUser.email || `${authUser.id}@auth.local`).toLowerCase().trim();
+                    const fullName = authUser.user_metadata?.full_name || authUser.user_metadata?.name || emailLower.split('@')[0] || 'Student';
+                    await adminDb.from('users').upsert({
+                        id: authUser.id,
+                        name: fullName,
+                        email: emailLower,
+                        password_hash: 'supabase_auth_managed',
+                        role: 'student',
+                        xp: 0,
+                        level: 1,
+                        streak: 0,
+                        subscription_tier: 'free',
+                        subscription_status: 'active',
+                    }, { onConflict: 'id', ignoreDuplicates: true });
+                }
                 // Successful exchange, redirect to final path
                 return NextResponse.redirect(`${origin}${next}`);
             } else {

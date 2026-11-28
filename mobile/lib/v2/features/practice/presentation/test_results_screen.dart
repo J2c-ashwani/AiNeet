@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/tokens.dart';
+import '../../../core/api/api_client.dart';
 import '../../../core/widgets/neet_math_text.dart';
 
 class NativeTestResultsScreen extends StatelessWidget {
@@ -105,7 +106,8 @@ class NativeTestResultsScreen extends StatelessWidget {
                 NeetTokens.hapticMedium();
                 final testId = (resultData['testId'] ?? resultData['id'] ?? '').toString();
                 final scorecardParam = testId.isNotEmpty ? '&testId=$testId' : '';
-                final text = '🎯 I scored $score/$totalMarks ($accuracy% accuracy) on AI NEET Coach!\nVerified Scorecard: https://aineetcoach.com/api/tests/scorecard?score=$score&total=$totalMarks$scorecardParam\nBeat my score: https://aineetcoach.com';
+                final baseUrl = NeetApiClient.defaultBaseUrl;
+                final text = '🎯 I scored $score/$totalMarks ($accuracy% accuracy) on AI NEET Coach!\nVerified Scorecard: $baseUrl/api/tests/scorecard?score=$score&total=$totalMarks$scorecardParam\nBeat my score: $baseUrl';
                 final whatsappUri = Uri.parse('https://api.whatsapp.com/send?text=${Uri.encodeComponent(text)}');
                 if (await canLaunchUrl(whatsappUri)) {
                   await launchUrl(whatsappUri, mode: LaunchMode.externalApplication);

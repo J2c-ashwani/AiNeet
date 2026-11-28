@@ -13,6 +13,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { Redis } from '@upstash/redis';
 import { getCircuitStates } from '@/lib/circuit-breaker';
+import { getRuntimeOrigin } from '@/lib/core/url';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -69,7 +70,7 @@ export async function GET() {
 
     checks.totalLatencyMs = Date.now() - start;
 
-    checks.origin = process.env.NEET_API_ORIGIN || 'vercel';
+    checks.origin = getRuntimeOrigin();
     checks.version = process.env.npm_package_version || process.env.NEXT_PUBLIC_APP_VERSION || '1.0.0';
     checks.services = {
         database: checks.db.status === 'ok' ? 'reachable' : 'error',

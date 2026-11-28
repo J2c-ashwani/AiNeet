@@ -180,25 +180,25 @@ class _NativeSettingsScreenState extends State<NativeSettingsScreen> {
           ListTile(
             leading: Icon(Icons.privacy_tip_outlined),
             title: Text('Privacy Policy'),
-            onTap: () => _launchUrl('https://aineetcoach.com/privacy'),
+            onTap: () => _launchUrl('${NeetApiClient.defaultBaseUrl}/privacy'),
             trailing: Icon(Icons.open_in_new, size: 16),
           ),
           ListTile(
             leading: Icon(Icons.description_outlined),
             title: Text('Terms of Service'),
-            onTap: () => _launchUrl('https://aineetcoach.com/terms'),
+            onTap: () => _launchUrl('${NeetApiClient.defaultBaseUrl}/terms'),
             trailing: Icon(Icons.open_in_new, size: 16),
           ),
           ListTile(
             leading: Icon(Icons.receipt_long_outlined),
             title: Text('Refund & Cancellation Policy'),
-            onTap: () => _launchUrl('https://aineetcoach.com/refund-policy'),
+            onTap: () => _launchUrl('${NeetApiClient.defaultBaseUrl}/refund-policy'),
             trailing: Icon(Icons.open_in_new, size: 16),
           ),
           ListTile(
             leading: Icon(Icons.manage_accounts_outlined),
             title: Text('Account & Data Deletion Guide'),
-            onTap: () => _launchUrl('https://aineetcoach.com/account-deletion'),
+            onTap: () => _launchUrl('${NeetApiClient.defaultBaseUrl}/account-deletion'),
             trailing: Icon(Icons.open_in_new, size: 16),
           ),
 

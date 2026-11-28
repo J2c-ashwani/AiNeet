@@ -260,7 +260,8 @@ export default function BattlegroundPageContent() {
                         <div className="bg-invite-actions">
                             <Button variant="secondary" onClick={() => copyToClipboard(inviteCode)}><Icon name="FileText" /> Copy Code</Button>
                             <Button variant="success" onClick={() => {
-                                const text = `Join my 200-Player NEET Battleground Mega-Quiz! ⚔️\n\nCode: ${inviteCode}\n\nAccept the challenge here:\nhttps://aineetcoach.com/battleground/invite/${inviteCode}`;
+                                const origin = typeof window !== 'undefined' ? window.location.origin : 'https://aineet.onrender.com';
+                                const text = `Join my 200-Player NEET Battleground Mega-Quiz! ⚔️\n\nCode: ${inviteCode}\n\nAccept the challenge here:\n${origin}/battleground/invite/${inviteCode}`;
                                 openWhatsAppShare(text);
                             }}><Icon name="Share2" size={16} /> WhatsApp</Button>
                         </div>

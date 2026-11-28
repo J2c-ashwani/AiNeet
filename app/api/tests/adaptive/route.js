@@ -23,7 +23,9 @@ export async function POST(request) {
 
         const body = _body;
         let subjectId = body.subjectId ? sanitizeString(String(body.subjectId), 128) : null;
-        let rawTopic = body.topicId ? sanitizeString(String(body.topicId), 128) : null;
+        let rawTopic = body.topicId
+            ? sanitizeString(String(body.topicId), 128)
+            : (Array.isArray(body.topics) && body.topics.length > 0 ? sanitizeString(String(body.topics[0]), 128) : null);
         const count = validatePositiveInt(body.count, 1, 50) || 10;
 
         const SUBJECT_MAP = { 'physics': 1, 'chemistry': 2, 'biology': 3, '1': 1, '2': 2, '3': 3, 1: 1, 2: 2, 3: 3 };

@@ -247,7 +247,12 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
         final testData = Map<String, dynamic>.from(res.data as Map);
         final title = _getTestTitle();
 
-        if (testData['shortfall'] is Map && (testData['shortfall']['missing'] ?? 0) > 0) {
+        final sf = testData['shortfall'];
+        final missingCount = sf is Map
+            ? ((sf['missing'] as num?)?.toInt() ??
+                (((sf['requested'] as num?)?.toInt() ?? 0) - ((sf['returned'] as num?)?.toInt() ?? 0)))
+            : 0;
+        if (missingCount > 0) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(

@@ -294,6 +294,7 @@ export async function POST(request) {
         const shortfall = questions.length < limit ? {
             requested: limit,
             returned: questions.length,
+            missing: limit - questions.length,
             scopedToStudiedSyllabus: hasScopedSelection,
             canAiFill: hasScopedSelection,
             message: `Included ${questions.length} verified questions strictly from your studied selection (${limit} requested). Unstudied chapters were NOT added.`,

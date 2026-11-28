@@ -246,7 +246,11 @@ class NeetApiClient {
     if (mimeType != null) payload['mimeType'] = mimeType;
     if (subject != null) payload['subject'] = subject;
     if (chapterTitle != null) payload['chapterTitle'] = chapterTitle;
-    return await dio.post('/api/doubts/solve', data: payload);
+    return await dio.post(
+      '/api/doubts/solve',
+      data: payload,
+      options: Options(receiveTimeout: const Duration(seconds: 45)),
+    );
   }
 
   Future<Response> explainNcert({
@@ -257,14 +261,18 @@ class NeetApiClient {
     int? chapterNumber,
     int? classLevel,
   }) async {
-    return await dio.post('/api/ncert/explain', data: {
-      'text': text,
-      'bookId': ?bookId,
-      'subject': ?subject,
-      'chapterTitle': ?chapterTitle,
-      'chapterNumber': ?chapterNumber,
-      'classLevel': ?classLevel,
-    });
+    return await dio.post(
+      '/api/ncert/explain',
+      data: {
+        'text': text,
+        'bookId': ?bookId,
+        'subject': ?subject,
+        'chapterTitle': ?chapterTitle,
+        'chapterNumber': ?chapterNumber,
+        'classLevel': ?classLevel,
+      },
+      options: Options(receiveTimeout: const Duration(seconds: 45)),
+    );
   }
 
   // ── Performance & Stats ─────────────────────────────────────
@@ -383,8 +391,14 @@ class NeetApiClient {
         payload['topicId'] = topicId;
       } else if (topic != null) {
         payload['topicId'] = topic;
+      } else if (topics != null && topics.isNotEmpty) {
+        payload['topics'] = topics;
       }
-      return await dio.post('/api/tests/adaptive', data: payload);
+      return await dio.post(
+        '/api/tests/adaptive',
+        data: payload,
+        options: Options(receiveTimeout: const Duration(seconds: 45)),
+      );
     }
 
     if (type == 'pyq') {
@@ -422,7 +436,11 @@ class NeetApiClient {
       payload['year'] = year;
     }
 
-    return await dio.post('/api/tests/generate', data: payload);
+    return await dio.post(
+      '/api/tests/generate',
+      data: payload,
+      options: Options(receiveTimeout: const Duration(seconds: 60)),
+    );
   }
 
   Future<Response> generatePyqTest({required String chapterName, int questionCount = 20}) async {

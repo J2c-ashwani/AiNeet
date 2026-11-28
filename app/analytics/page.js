@@ -187,7 +187,8 @@ export default function AnalyticsPage() {
                             <Button
                                 variant="primary"
                                 onClick={() => {
-                                    const text = `Prepare for NEET 2027 with AI! 🧠\n\nJoin me: https://aineetcoach.com/register?ref=${user?.referral_code || ''}`;
+                                    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://aineet.onrender.com';
+                                    const text = `Prepare for NEET 2027 with AI! 🧠\n\nJoin me: ${origin}/register?ref=${user?.referral_code || ''}`;
                                     openWhatsAppShare(text);
                                 }}
                             >

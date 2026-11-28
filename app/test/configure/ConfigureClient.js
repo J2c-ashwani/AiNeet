@@ -389,11 +389,11 @@ export default function ConfigureClient() {
                                 <Input
                                     type="text"
                                     readOnly
-                                    value={`https://aineetcoach.com/register?ref=${user?.referral_code || ''}`}
+                                    value={`${typeof window !== 'undefined' ? window.location.origin : 'https://aineet.onrender.com'}/register?ref=${user?.referral_code || ''}`}
                                     style={{ flex: 1, margin: 0 }}
                                 />
                                 <Button
-                                    onClick={() => copyToClipboard(`https://aineetcoach.com/register?ref=${user?.referral_code || ''}`)}
+                                    onClick={() => copyToClipboard(`${window.location.origin}/register?ref=${user?.referral_code || ''}`)}
                                     variant="secondary"
                                     size="sm"
                                 >
@@ -404,7 +404,7 @@ export default function ConfigureClient() {
 
                         <Button
                             onClick={() => {
-                                const text = `Join AI NEET Coach with me and get free AI Mock Tests! ⚡\n\nSign up here: https://aineetcoach.com/register?ref=${user?.referral_code || ''}`;
+                                const text = `Join AI NEET Coach with me and get free AI Mock Tests! ⚡\n\nSign up here: ${window.location.origin}/register?ref=${user?.referral_code || ''}`;
                                 openWhatsAppShare(text);
                             }}
                             variant="success"

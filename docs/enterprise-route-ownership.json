@@ -19,12 +19,27 @@
     "type": "account-lifecycle",
     "status": "owned"
   },
+  "/api/auth/refresh-token": {
+    "owner": "identity",
+    "type": "mobile-auth-session",
+    "status": "owned"
+  },
   "/api/challenge/create": {
     "owner": "social-learning",
     "type": "external-share-entrypoint",
     "status": "owned"
   },
+  "/api/challenge/details": {
+    "owner": "social-learning",
+    "type": "external-share-entrypoint",
+    "status": "owned"
+  },
   "/api/challenge/defeat": {
+    "owner": "social-learning",
+    "type": "external-share-entrypoint",
+    "status": "owned"
+  },
+  "/api/challenge/submit": {
     "owner": "social-learning",
     "type": "external-share-entrypoint",
     "status": "owned"
@@ -74,12 +89,27 @@
     "type": "mobile-upload",
     "status": "owned"
   },
+  "/api/doubts/solve": {
+    "owner": "doubt-solver",
+    "type": "mobile-ai-tutor",
+    "status": "owned"
+  },
   "/api/health": {
     "owner": "platform-ops",
     "type": "healthcheck",
     "status": "owned"
   },
   "/api/health/features": {
+    "owner": "platform-ops",
+    "type": "healthcheck",
+    "status": "owned"
+  },
+  "/api/health/readiness": {
+    "owner": "platform-ops",
+    "type": "healthcheck",
+    "status": "owned"
+  },
+  "/api/health/version": {
     "owner": "platform-ops",
     "type": "healthcheck",
     "status": "owned"
