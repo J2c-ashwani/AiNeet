@@ -8,6 +8,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { validateArray, validateEnum, validatePositiveInt } from '@/lib/validate';
 import { isFeatureEnabled, requireFeatureEnabled } from '@/lib/feature-flags';
 import { generateRagGroundedQuestions } from '@/lib/rag_engine';
+import { allOrThrow } from '@/lib/async';
 
 export async function POST(request) {
     try {
@@ -209,14 +210,47 @@ export async function POST(request) {
         }
 
         if (questions.length < limit) {
-            const { data: fetchQuestions, error } = await queryBuilder.limit(1000);
-            if (error) throw error;
-            const existingIds = new Set(questions.map(q => q.id));
-            const shuffled = (fetchQuestions || [])
-                .filter(q => !existingIds.has(q.id))
-                .sort(() => Math.random() - 0.5)
-                .slice(0, limit - questions.length);
-            questions.push(...shuffled);
+            const isFullNeetMockBlueprint = canonicalType === 'mock'
+                && limit >= 180
+                && normalizedTopicIds.length === 0
+                && normalizedChapterIds.length === 0
+                && (normalizedSubjectIds.length === 0 || normalizedSubjectIds.length === 3)
+                && effectiveDifficulty === 'all';
+
+            if (isFullNeetMockBlueprint) {
+                const bioTarget = Math.round(limit * 0.5);
+                const phyTarget = Math.round(limit * 0.25);
+                const chemTarget = Math.max(1, limit - bioTarget - phyTarget);
+                const [phyRes, chemRes, bioRes] = await allOrThrow([
+                    supabase.from('questions').select('*, subjects(name)').eq('subject_id', 1).limit(550),
+                    supabase.from('questions').select('*, subjects(name)').eq('subject_id', 2).limit(750),
+                    supabase.from('questions').select('*, subjects(name)').eq('subject_id', 3).limit(1100),
+                ]);
+                const pick = (rows, n) => (rows || []).sort(() => Math.random() - 0.5).slice(0, n);
+                const blueprintQs = [
+                    ...pick(phyRes.data, phyTarget),
+                    ...pick(chemRes.data, chemTarget),
+                    ...pick(bioRes.data, bioTarget),
+                ];
+                const seenIds = new Set(questions.map(q => q.id));
+                for (const q of blueprintQs) {
+                    if (!seenIds.has(q.id) && questions.length < limit) {
+                        questions.push(q);
+                        seenIds.add(q.id);
+                    }
+                }
+            }
+
+            if (questions.length < limit) {
+                const { data: fetchQuestions, error } = await queryBuilder.limit(1000);
+                if (error) throw error;
+                const existingIds = new Set(questions.map(q => q.id));
+                const shuffled = (fetchQuestions || [])
+                    .filter(q => !existingIds.has(q.id))
+                    .sort(() => Math.random() - 0.5)
+                    .slice(0, limit - questions.length);
+                questions.push(...shuffled);
+            }
         }
 
         // Scoped gap-filling ONLY (never silently pad partial-syllabus tests with unstudied chapters/subjects)
