@@ -76,19 +76,19 @@ export default async function ChallengePage({ params }) {
     return (
         <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 20px', backgroundImage: 'radial-gradient(circle at 50% -20%, rgba(99, 102, 241, 0.15), transparent 50%)' }}>
             <div style={{ marginBottom: 60, display: 'flex', alignItems: 'center', gap: 10, fontWeight: 800 }}>
-                <span><Icon name="Brain" /></span> <span style={{ WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>AI NEET Coach</span>
+                <span><Icon name="Brain" /></span> <span style={{ background: 'var(--accent-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>AI NEET Coach</span>
             </div>
 
-            <div style={{ maxWidth: 600, width: '100%', textAlign: 'center', padding: '50px 40px', border: '1px solid rgba(99, 102, 241, 0.3)', boxShadow: '0 20px 50px rgba(0,0,0,0.5)', position: 'relative', overflow: 'hidden' }}>
-                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, }}></div>
+            <div style={{ maxWidth: 600, width: '100%', textAlign: 'center', padding: '50px 40px', background: 'var(--bg-card)', borderRadius: 'var(--radius-xl)', border: '1px solid rgba(99, 102, 241, 0.3)', boxShadow: '0 20px 50px rgba(0,0,0,0.5)', position: 'relative', overflow: 'hidden' }}>
+                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, background: 'var(--accent-gradient)' }}></div>
 
                 <div style={{ marginBottom: 20 }}><Icon name="Star" size={16} /></div>
                 <h1 style={{ fontWeight: 900, marginBottom: 16, lineHeight: 1.1 }}>
                     You've been challenged!
                 </h1>
 
-                <div style={{ margin: '30px 0', padding: 20, display: 'flex', alignItems: 'center', gap: 20, justifyContent: 'center', border: '1px solid rgba(255,255,255,0.1)' }}>
-                    <div style={{ width: 60, height: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>
+                <div style={{ margin: '30px 0', padding: 20, display: 'flex', alignItems: 'center', gap: 20, justifyContent: 'center', borderRadius: 'var(--radius-lg)', background: 'var(--bg-glass)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                    <div style={{ width: 60, height: 60, borderRadius: '50%', background: 'var(--accent-gradient)', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '1.4rem' }}>
                         {challenge.creator_name[0].toUpperCase()}
                     </div>
                     <div style={{ textAlign: 'left' }}>

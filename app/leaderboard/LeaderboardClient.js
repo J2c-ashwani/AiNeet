@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { LeaderboardSkeleton } from '@/components/skeletons';
 import { EmptyState } from '@/components/ui/EmptyState';
 
+import { Button } from '@/components/ui';
 import useSWR from 'swr';
 import { fetcher } from '@/lib/swr';
 
@@ -32,7 +33,12 @@ export default function LeaderboardClient() {
                     <p className="page-subtitle">Top performers on the platform</p>
                 </div>
 
-                {leaderboard.length > 0 ? (
+                {error ? (
+                    <div className="card" style={{ padding: 24, textAlign: 'center', border: '1px solid rgba(239,68,68,0.3)' }}>
+                        <p style={{ color: 'var(--danger)', marginBottom: 12 }}>Unable to load leaderboard rankings right now.</p>
+                        <Button variant="primary" onClick={() => window.location.reload()}>Retry</Button>
+                    </div>
+                ) : leaderboard.length > 0 ? (
                     <div className="flex flex-col gap-3 stagger">
                         {leaderboard.map((user, idx) => (
                             <div key={idx} className="leaderboard-item">

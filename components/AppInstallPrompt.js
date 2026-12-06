@@ -40,7 +40,7 @@ export default function AppInstallPrompt({ mode = 'soft', triggerLevel = 'always
                 backdropFilter: 'blur(8px)'
             }}>
                 <div style={{
-                    background: 'var(--bg-glass)',
+                    background: 'var(--bg-secondary)',
                     border: '1px solid var(--border-focus)',
                     borderRadius: 24,
                     padding: 32,
@@ -69,7 +69,7 @@ export default function AppInstallPrompt({ mode = 'soft', triggerLevel = 'always
                         height: 64,
                         margin: '0 auto 20px',
                         borderRadius: 20,
-                        background: 'var(--primary)',
+                        background: 'var(--primary-dark)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -135,7 +135,7 @@ export default function AppInstallPrompt({ mode = 'soft', triggerLevel = 'always
             bottom: 'calc(68px + env(safe-area-inset-bottom, 0px))',
             left: 12,
             right: 12,
-            zIndex: 450,
+            zIndex: 180,
             borderRadius: 16,
             background: 'rgba(15, 23, 42, 0.94)',
             border: '1px solid var(--border-focus)',
@@ -149,7 +149,7 @@ export default function AppInstallPrompt({ mode = 'soft', triggerLevel = 'always
                         width: 42,
                         height: 42,
                         borderRadius: 12,
-                        background: 'var(--primary)',
+                        background: 'var(--primary-dark)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',

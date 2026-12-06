@@ -62,7 +62,7 @@ export default async function SharePage({ params }) {
     return (
         <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '40px 20px', backgroundImage: 'radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.12), transparent 50%)' }}>
             <div style={{ marginBottom: 30, display: 'flex', alignItems: 'center', gap: 10, fontWeight: 800 }}>
-                <span><Icon name="Brain" /></span> <span style={{ WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', fontSize: '1.25rem' }}>AI NEET Coach</span>
+                <span><Icon name="Brain" /></span> <span style={{ background: 'var(--accent-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', fontSize: '1.25rem' }}>AI NEET Coach</span>
             </div>
 
             <div style={{ maxWidth: 700, width: '100%', textAlign: 'center' }}>

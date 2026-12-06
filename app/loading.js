@@ -3,6 +3,7 @@ export default function Loading() {
         <div style={{
             position: 'fixed',
             inset: 0,
+            background: 'var(--bg-primary)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -22,17 +23,21 @@ export default function Loading() {
                 <div style={{
                     position: 'absolute',
                     inset: 0,
+                    borderRadius: '50%',
                     border: '3px solid transparent',
-                    borderTopColor: 'var(--text-primary)',
-                    borderRightColor: 'var(--text-primary)',
+                    borderTopColor: 'var(--accent-primary)',
+                    borderRightColor: 'var(--accent-secondary)',
                     animation: 'splashSpin 1s linear infinite'
                 }}></div>
                 
                 {/* Inner Logo */}
                 <div style={{
+                    fontSize: '1.75rem',
                     fontWeight: 800,
+                    background: 'var(--accent-gradient)',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
+                    backgroundClip: 'text',
                     animation: 'splashPulse 2s ease-in-out infinite'
                 }}>
                     AI

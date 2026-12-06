@@ -84,13 +84,26 @@ class _NativeRegisterScreenState extends State<NativeRegisterScreen> {
               userId: userId,
               email: email,
             );
+            NeetTokens.hapticSuccess();
+            if (!mounted) return;
+            widget.onRegistered(email);
+          } else {
+            if (!mounted) return;
+            setState(() {
+              _errorMessage = 'Account created! Please sign in with your password to continue.';
+            });
           }
+        } else {
+          if (!mounted) return;
+          setState(() {
+            _errorMessage = 'Registration completed, but session response was invalid. Please sign in.';
+          });
         }
-        NeetTokens.hapticSuccess();
-        widget.onRegistered(email);
       } else {
+        final serverErr = (res.data is Map) ? res.data['error']?.toString() : null;
+        if (!mounted) return;
         setState(() {
-          _errorMessage = res.data?['error']?.toString() ?? 'Registration failed. Please try again.';
+          _errorMessage = serverErr ?? 'Registration failed. Please try again.';
         });
       }
     } catch (e) {

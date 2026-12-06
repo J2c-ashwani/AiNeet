@@ -184,10 +184,10 @@ export default function OpsControlRoom() {
                     <h3 className="ops-section-title"><span><Icon name="Star" size={16} /></span> Trust Score Distribution</h3>
                     
                     {[
-                        { label: 'Healthy (80-100)', count: tr.healthy, bgColor: 'rgba(34,197,94,0.1)' },
-                        { label: 'Warning (50-79)', count: tr.warning, bgColor: 'rgba(245,158,11,0.1)' },
-                        { label: 'Flagged (20-49)', count: tr.flagged, bgColor: 'rgba(239,68,68,0.1)' },
-                        { label: 'Banned (<20)', count: tr.banned, bgColor: 'rgba(153,27,27,0.1)' },
+                        { label: 'Healthy (80-100)', count: tr.healthy, color: '#22c55e', bgColor: 'rgba(34,197,94,0.1)' },
+                        { label: 'Warning (50-79)', count: tr.warning, color: '#f59e0b', bgColor: 'rgba(245,158,11,0.1)' },
+                        { label: 'Flagged (20-49)', count: tr.flagged, color: '#ef4444', bgColor: 'rgba(239,68,68,0.1)' },
+                        { label: 'Banned (<20)', count: tr.banned, color: '#dc2626', bgColor: 'rgba(153,27,27,0.1)' },
                     ].map((tier, i) => {
                         const pct = totalTrust > 0 ? Math.round((tier.count / totalTrust) * 100) : 0;
                         return (

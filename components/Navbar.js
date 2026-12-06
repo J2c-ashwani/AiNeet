@@ -96,9 +96,9 @@ export default function Navbar() {
                     <>
                         <Link href="/profile" className="navbar-profile-btn">
                             <span className="navbar-avatar">
-                                {(user.full_name || user.email || 'U')[0].toUpperCase()}
+                                {(user.name || user.full_name || user.email || 'U')[0].toUpperCase()}
                             </span>
-                            {user.full_name?.split(' ')[0] || 'Account'}
+                            {(user.name || user.full_name)?.split(' ')[0] || 'Account'}
                         </Link>
                         <Button variant="ghost" size="sm" onClick={logout} className="navbar-logout-btn">
                             Logout

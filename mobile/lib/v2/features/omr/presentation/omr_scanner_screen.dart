@@ -118,17 +118,23 @@ class _NativeOmrScannerScreenState extends State<NativeOmrScannerScreen> {
           throw Exception('Invalid answers payload returned by scanner.');
         }
       } else {
-        final serverErr = response.data?['reason'] ?? response.data?['error'] ?? 'Failed to read OMR sheet.';
-        throw Exception(serverErr);
+        final rawData = response.data;
+        final serverErr = rawData is Map ? (rawData['reason'] ?? rawData['error'])?.toString() : null;
+        throw Exception(serverErr ?? 'Failed to read OMR sheet.');
       }
     } catch (e) {
       if (!mounted) return;
       String friendlyMessage = 'Failed to scan OMR sheet. Please try again.';
       if (e is DioException) {
-        friendlyMessage = e.response?.data?['reason']?.toString() ??
-            e.response?.data?['error']?.toString() ??
-            e.message ??
-            'Connection issue while scanning OMR sheet.';
+        final rawErrData = e.response?.data;
+        if (rawErrData is Map) {
+          friendlyMessage = rawErrData['reason']?.toString() ??
+              rawErrData['error']?.toString() ??
+              e.message ??
+              'Connection issue while scanning OMR sheet.';
+        } else {
+          friendlyMessage = e.message ?? 'Connection issue while scanning OMR sheet.';
+        }
       } else if (e.toString().contains('permission')) {
         friendlyMessage = 'Camera/Photo permission denied. Please grant permission in settings.';
       } else {
@@ -168,16 +174,22 @@ class _NativeOmrScannerScreenState extends State<NativeOmrScannerScreen> {
         });
         NeetTokens.hapticSuccess();
       } else {
-        final serverErr = response.data?['error'] ?? 'Grading failed. Please try again.';
-        throw Exception(serverErr);
+        final rawData = response.data;
+        final serverErr = rawData is Map ? rawData['error']?.toString() : null;
+        throw Exception(serverErr ?? 'Grading failed. Please try again.');
       }
     } catch (e) {
       if (!mounted) return;
       String friendlyMessage = 'Failed to grade OMR sheet.';
       if (e is DioException) {
-        friendlyMessage = e.response?.data?['error']?.toString() ??
-            e.message ??
-            'Connection issue while grading OMR sheet.';
+        final rawErrData = e.response?.data;
+        if (rawErrData is Map) {
+          friendlyMessage = rawErrData['error']?.toString() ??
+              e.message ??
+              'Connection issue while grading OMR sheet.';
+        } else {
+          friendlyMessage = e.message ?? 'Connection issue while grading OMR sheet.';
+        }
       } else {
         friendlyMessage = e.toString().replaceFirst('Exception: ', '');
       }
@@ -255,49 +267,54 @@ class _NativeOmrScannerScreenState extends State<NativeOmrScannerScreen> {
                               child: Row(
                                 children: [
                                   SizedBox(
-                                    width: 44,
+                                    width: 40,
                                     child: Text(
                                       'Q$qKey',
                                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: NeetTokens.textSecondary),
                                     ),
                                   ),
-                                  ...['A', 'B', 'C', 'D'].map((opt) {
-                                    final selected = current == opt;
-                                    return Padding(
-                                      padding: const EdgeInsets.only(right: 8),
-                                      child: InkWell(
-                                        onTap: () {
-                                          NeetTokens.hapticSelection();
-                                          setSheetState(() {
-                                            _scannedAnswers![qKey] = selected ? null : opt;
-                                          });
-                                          setState(() {});
-                                        },
-                                        borderRadius: BorderRadius.circular(18),
-                                        child: Container(
-                                          width: 36,
-                                          height: 36,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: selected ? NeetTokens.chemistryColor : NeetTokens.bgCard,
-                                            border: Border.all(
-                                              color: selected ? NeetTokens.chemistryColor : NeetTokens.border,
+                                  Expanded(
+                                    child: Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      children: [
+                                        ...['A', 'B', 'C', 'D'].map((opt) {
+                                          final selected = current == opt;
+                                          return InkWell(
+                                            onTap: () {
+                                              NeetTokens.hapticSelection();
+                                              setSheetState(() {
+                                                _scannedAnswers![qKey] = selected ? null : opt;
+                                              });
+                                              setState(() {});
+                                            },
+                                            borderRadius: BorderRadius.circular(18),
+                                            child: Container(
+                                              width: 34,
+                                              height: 34,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: selected ? NeetTokens.chemistryColor : NeetTokens.bgCard,
+                                                border: Border.all(
+                                                  color: selected ? NeetTokens.chemistryColor : NeetTokens.border,
+                                                ),
+                                              ),
+                                              alignment: Alignment.center,
+                                              child: Text(
+                                                opt,
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: selected ? Colors.black : NeetTokens.textSecondary,
+                                                ),
+                                              ),
                                             ),
-                                          ),
-                                          alignment: Alignment.center,
-                                          child: Text(
-                                            opt,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w800,
-                                              color: selected ? Colors.black : NeetTokens.textSecondary,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  }),
-                                  const Spacer(),
+                                          );
+                                        }),
+                                      ],
+                                    ),
+                                  ),
                                   if (current != null)
                                     TextButton(
                                       onPressed: () {
@@ -767,9 +784,10 @@ class _NativeOmrScannerScreenState extends State<NativeOmrScannerScreen> {
                 ElevatedButton.icon(
                   onPressed: _resetScanner,
                   icon: const Icon(Icons.camera_alt, color: Colors.white),
-                  label: const Text('Scan Another OMR Sheet', style: TextStyle(fontWeight: FontWeight.w800)),
+                  label: const Text('Scan Another OMR Sheet', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: NeetTokens.bgCardHover,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NeetTokens.radiusMd)),
                   ),

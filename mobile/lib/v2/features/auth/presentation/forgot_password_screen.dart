@@ -40,12 +40,15 @@ class _NativeForgotPasswordScreenState extends State<NativeForgotPasswordScreen>
 
     try {
       final res = await NeetApiClient().resetPassword(email);
+      if (!mounted) return;
       if (res.statusCode == 200) {
         widget.onResetCodeSent(email);
       } else {
-        setState(() => _errorMessage = res.data?['error']?.toString() ?? 'Failed to send reset code.');
+        final errText = res.data is Map ? res.data['error']?.toString() : null;
+        setState(() => _errorMessage = errText ?? 'Failed to send reset code.');
       }
     } catch (e) {
+      if (!mounted) return;
       String msg = 'Failed to send reset code. Please try again.';
       if (e is DioException && e.response?.data is Map && e.response?.data['error'] != null) {
         msg = e.response!.data['error'].toString();
@@ -69,7 +72,7 @@ class _NativeForgotPasswordScreenState extends State<NativeForgotPasswordScreen>
         ),
       ),
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

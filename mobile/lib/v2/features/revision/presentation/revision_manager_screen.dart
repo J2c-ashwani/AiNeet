@@ -174,6 +174,23 @@ class _NativeRevisionManagerScreenState extends State<NativeRevisionManagerScree
                 style: TextStyle(fontSize: 13, color: NeetTokens.textMuted, height: 1.4),
               ),
               const SizedBox(height: 24),
+              if (_hasError) ...[
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    onPressed: _loadRevisionQueue,
+                    icon: const Icon(Icons.refresh, color: Colors.white),
+                    label: const Text('Retry', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: NeetTokens.biologyColor,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NeetTokens.radiusMd)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               SizedBox(
                 width: double.infinity,
                 height: 48,
@@ -198,11 +215,15 @@ class _NativeRevisionManagerScreenState extends State<NativeRevisionManagerScree
 
   Widget _buildCardView() {
     final currentCard = _reviews[_currentIndex];
+    final nestedQ = currentCard['questions'] is Map ? Map<String, dynamic>.from(currentCard['questions'] as Map) : null;
     final subject = currentCard['subject_name']?.toString() ?? 'General';
     final subjectColor = _getSubjectColor(subject);
-    final text = currentCard['text']?.toString() ?? 'Question';
-    final correctOption = currentCard['correct_option']?.toString() ?? 'A';
-    final explanation = currentCard['explanation']?.toString();
+    final text = (currentCard['text'] ?? nestedQ?['text'])?.toString() ?? 'Question';
+    final correctOption = (currentCard['correct_option'] ?? nestedQ?['correct_option'])?.toString().trim().toUpperCase() ?? '';
+    final explanation = (currentCard['explanation'] ?? nestedQ?['explanation'])?.toString();
+    final optionText = correctOption.isNotEmpty
+        ? (currentCard['option_${correctOption.toLowerCase()}'] ?? nestedQ?['option_${correctOption.toLowerCase()}'])?.toString()
+        : null;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -296,7 +317,9 @@ class _NativeRevisionManagerScreenState extends State<NativeRevisionManagerScree
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'CORRECT ANSWER: OPTION $correctOption',
+                          correctOption.isNotEmpty
+                              ? 'CORRECT ANSWER: OPTION $correctOption${optionText != null && optionText.isNotEmpty ? ' — $optionText' : ''}'
+                              : 'ANSWER DETAILS',
                           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: NeetTokens.biologyColor),
                         ),
                         if (explanation != null && explanation.isNotEmpty) ...[

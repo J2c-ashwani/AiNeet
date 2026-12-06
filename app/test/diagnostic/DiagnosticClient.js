@@ -175,7 +175,7 @@ export default function DiagnosticClient() {
                                 >
                                     <div style={{ 
                                         width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                        background: isSelected ? 'var(--primary)' : 'var(--bg-glass)', 
+                                        background: isSelected ? 'var(--primary-dark)' : 'var(--bg-glass)', 
                                         fontWeight: 600, flexShrink: 0
                                     }}>
                                         {optKey}

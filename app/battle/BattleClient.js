@@ -24,6 +24,11 @@ export default function BattleClient() {
 
     const aiTimerRef = useRef(null);
     const countdownRef = useRef(null);
+    const userScoreRef = useRef(0);
+    const oppScoreRef = useRef(0);
+
+    useEffect(() => { userScoreRef.current = userScore; }, [userScore]);
+    useEffect(() => { oppScoreRef.current = oppScore; }, [oppScore]);
 
     const startBattle = async () => {
         // Guard: redirect unauthenticated users to login
@@ -76,7 +81,8 @@ export default function BattleClient() {
         aiTimerRef.current = setTimeout(() => {
             setOppAnswered(true);
             if (aiWillBeCorrect) {
-                setOppScore(prev => prev + 100);
+                oppScoreRef.current += 100;
+                setOppScore(oppScoreRef.current);
                 addLog(`${opponent.name} answered correctly! 🎯`);
             } else {
                 addLog(`${opponent.name} got it wrong! ❌`);
@@ -85,13 +91,7 @@ export default function BattleClient() {
 
         // Countdown timer
         countdownRef.current = setInterval(() => {
-            setTimeLeft(prev => {
-                if (prev <= 1) {
-                    nextQuestion();
-                    return 15;
-                }
-                return prev - 1;
-            });
+            setTimeLeft(prev => (prev <= 1 ? 0 : prev - 1));
         }, 1000);
 
         return () => {
@@ -99,6 +99,12 @@ export default function BattleClient() {
             clearTimeout(aiTimerRef.current);
         };
     }, [currentQ, gameState]);
+
+    // Transition cleanly outside state updaters when question clock hits 0
+    useEffect(() => {
+        if (gameState !== 'playing' || timeLeft !== 0 || !questions.length) return;
+        nextQuestion();
+    }, [timeLeft, gameState, questions.length]);
 
     const handleUserAnswer = (option) => {
         if (userAnswered) return;
@@ -108,7 +114,8 @@ export default function BattleClient() {
         const q = questions[currentQ];
         if (option === q.correct_option) {
             const points = 100 + (timeLeft * 2);
-            setUserScore(prev => prev + points);
+            userScoreRef.current += points;
+            setUserScore(userScoreRef.current);
             addLog(`You answered correctly! ✅ (+${points})`);
         } else {
             addLog(`Wrong answer! The correct one was ${q.correct_option} 😬`);
@@ -128,7 +135,9 @@ export default function BattleClient() {
         clearInterval(countdownRef.current);
         clearTimeout(aiTimerRef.current);
 
-        const outcome = userScore > oppScore ? 'win' : (userScore < oppScore ? 'loss' : 'draw');
+        const finalUserScore = userScoreRef.current;
+        const finalOppScore = oppScoreRef.current;
+        const outcome = finalUserScore > finalOppScore ? 'win' : (finalUserScore < finalOppScore ? 'loss' : 'draw');
 
         try {
             const res = await fetch('/api/battle/submit', {
@@ -137,8 +146,8 @@ export default function BattleClient() {
                 body: JSON.stringify({
                     battleId: `battle-${Date.now()}`,
                     opponentId: opponent.id,
-                    userScore,
-                    opponentScore: oppScore,
+                    userScore: finalUserScore,
+                    opponentScore: finalOppScore,
                     outcome
                 })
             });
@@ -181,7 +190,7 @@ export default function BattleClient() {
                         <div><Icon name="TrendingUp" size={16} /> <strong>Win against stronger opponent</strong> → Big ELO gain</div>
                         <div><Icon name="CheckCircle" size={16} /> <strong>Win against weaker opponent</strong> → Small ELO gain</div>
                         <div><Icon name="AlertCircle" size={16} /> <strong>Lose against weaker opponent</strong> → Big ELO drop</div>
-                        <div style={{ marginTop: 12, opacity: 0.7 }}>Starting ELO: 1000 • K-factor: 32</div>
+                        <div style={{ marginTop: 12 }}>Starting ELO: 1000 • K-factor: 32</div>
                     </div>
                 </div>
             </div>

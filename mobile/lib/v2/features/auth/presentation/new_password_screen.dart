@@ -58,13 +58,16 @@ class _NativeNewPasswordScreenState extends State<NativeNewPasswordScreen> {
 
     try {
       final res = await NeetApiClient().updatePassword(password);
+      if (!mounted) return;
       if (res.statusCode == 200) {
         NeetTokens.hapticSuccess();
         widget.onPasswordReset();
       } else {
-        setState(() => _errorMessage = res.data?['error']?.toString() ?? 'Failed to update password.');
+        final errText = res.data is Map ? res.data['error']?.toString() : null;
+        setState(() => _errorMessage = errText ?? 'Failed to update password.');
       }
     } catch (e) {
+      if (!mounted) return;
       String msg = 'Failed to update password. Please try again.';
       if (e is DioException && e.response?.data is Map && e.response?.data['error'] != null) {
         msg = e.response!.data['error'].toString();
@@ -88,7 +91,7 @@ class _NativeNewPasswordScreenState extends State<NativeNewPasswordScreen> {
         ),
       ),
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/tokens.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/widgets/neet_math_text.dart';
 import '../../practice/presentation/test_engine_screen.dart';
 import '../../practice/presentation/test_results_screen.dart';
 
@@ -573,7 +574,9 @@ class _NativeNcertReaderScreenState extends State<NativeNcertReaderScreen> {
                                                 ),
                                                 style: ElevatedButton.styleFrom(
                                                   backgroundColor: color,
-                                                  foregroundColor: Colors.white,
+                                                  foregroundColor: (color == NeetTokens.physicsColor || color == NeetTokens.chemistryColor)
+                                                      ? NeetTokens.bgPrimary
+                                                      : Colors.white,
                                                   padding: const EdgeInsets.symmetric(vertical: 9),
                                                   shape: RoundedRectangleBorder(
                                                     borderRadius: BorderRadius.circular(NeetTokens.radiusSm),
@@ -607,6 +610,14 @@ class _NativeNcertReaderScreenState extends State<NativeNcertReaderScreen> {
     int? classLevel,
   }) async {
     NeetTokens.hapticMedium();
+    final explainFuture = _apiClient.explainNcert(
+      text: 'Provide a concise high-yield NEET exam summary, essential concepts, formulas/exceptions, and NCERT key points for chapter "$title".',
+      bookId: bookCode,
+      subject: subject,
+      chapterTitle: title,
+      chapterNumber: chapterNumber,
+      classLevel: classLevel,
+    );
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -616,14 +627,7 @@ class _NativeNcertReaderScreenState extends State<NativeNcertReaderScreen> {
       ),
       builder: (sheetCtx) {
         return FutureBuilder(
-          future: _apiClient.explainNcert(
-            text: 'Provide a concise high-yield NEET exam summary, essential concepts, formulas/exceptions, and NCERT key points for chapter "$title".',
-            bookId: bookCode,
-            subject: subject,
-            chapterTitle: title,
-            chapterNumber: chapterNumber,
-            classLevel: classLevel,
-          ),
+          future: explainFuture,
           builder: (context, snapshot) {
             return SafeArea(
               child: DraggableScrollableSheet(
@@ -669,7 +673,13 @@ class _NativeNcertReaderScreenState extends State<NativeNcertReaderScreen> {
                     );
                   }
 
-                  final data = snapshot.data!.data as Map<String, dynamic>;
+                  final rawData = snapshot.data?.data;
+                  if (rawData is! Map) {
+                    return const Center(
+                      child: Text('Invalid response from server. Please retry.', style: TextStyle(color: NeetTokens.textSecondary)),
+                    );
+                  }
+                  final data = Map<String, dynamic>.from(rawData);
                   final explanation = data['explanation']?.toString() ?? '';
                   final grounded = data['ncertGrounded'] == true;
                   final badge = data['trustBadge'] is Map ? Map<String, dynamic>.from(data['trustBadge'] as Map) : null;
@@ -719,7 +729,7 @@ class _NativeNcertReaderScreenState extends State<NativeNcertReaderScreen> {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      SelectableText(
+                      NeetMathText(
                         explanation,
                         style: const TextStyle(fontSize: 14, color: NeetTokens.textPrimary, height: 1.5),
                       ),

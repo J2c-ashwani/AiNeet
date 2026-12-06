@@ -33,8 +33,8 @@ class NeetMathText extends StatelessWidget {
   /// Normalize `\ce{...}` mhchem syntax into standard KaTeX-compatible TeX.
   static String _normalizeTex(String raw) {
     var tex = raw.trim();
-    // Replace \ce{...} iteratively (flat common chemical expressions)
-    tex = tex.replaceAllMapped(RegExp(r'\\ce\{([^{}]*)\}'), (m) {
+    // Replace \ce{...} supporting one level of nested braces like \ce{SO4^{2-}}
+    tex = tex.replaceAllMapped(RegExp(r'\\ce\{((?:[^{}]|\{[^{}]*\})*)\}'), (m) {
       var inner = m.group(1) ?? '';
       inner = inner
           .replaceAll('<=>', r'\rightleftharpoons ')

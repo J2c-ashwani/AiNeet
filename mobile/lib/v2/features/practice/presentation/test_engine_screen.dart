@@ -38,6 +38,7 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
 
   List<Map<String, dynamic>> _questions = [];
   bool _isLoading = true;
+  bool _isSubmitting = false;
   String? _testId;
 
   final NeetApiClient _apiClient = NeetApiClient();
@@ -185,6 +186,10 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
   void _startTimer() {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_remainingSeconds <= 1) {
         timer.cancel();
         _handleAutoSubmit();
@@ -283,33 +288,39 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
   }
 
   Future<void> _handleAutoSubmit() async {
+    if (_isSubmitting) return;
+    _isSubmitting = true;
     _timer?.cancel();
     NeetTokens.hapticMedium();
 
+    BuildContext? dialogCtx;
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => Center(
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: NeetTokens.bgSecondary,
-            borderRadius: BorderRadius.circular(NeetTokens.radiusMd),
-            border: Border.all(color: NeetTokens.border),
+      builder: (dCtx) {
+        dialogCtx = dCtx;
+        return Center(
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: NeetTokens.bgSecondary,
+              borderRadius: BorderRadius.circular(NeetTokens.radiusMd),
+              border: Border.all(color: NeetTokens.border),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                CircularProgressIndicator(color: NeetTokens.accentGlow),
+                SizedBox(height: 16),
+                Text(
+                  'Submitting & Grading Test...',
+                  style: TextStyle(color: NeetTokens.textPrimary, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: const [
-              CircularProgressIndicator(color: NeetTokens.accentGlow),
-              SizedBox(height: 16),
-              Text(
-                'Submitting & Grading Test...',
-                style: TextStyle(color: NeetTokens.textPrimary, fontWeight: FontWeight.w700),
-              ),
-            ],
-          ),
-        ),
-      ),
+        );
+      },
     );
 
     // Format answers array according to API contract: [{ questionId, selectedOption, timeSpent }]
@@ -325,6 +336,47 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
     }
 
     try {
+      // Score local fallback demo questions locally instead of hitting server DB (avoids 404 Test not found)
+      if (widget.customSubmit == null && (_testId ?? '').startsWith('demo_')) {
+        int correct = 0;
+        int incorrect = 0;
+        int unattempted = 0;
+        final List<Map<String, dynamic>> localExp = [];
+        for (int i = 0; i < _questions.length; i++) {
+          final q = _questions[i];
+          final sel = _selectedAnswers[i];
+          final corr = q['correct_option']?.toString() ?? 'A';
+          if (sel == null) {
+            unattempted++;
+          } else if (sel == corr) {
+            correct++;
+          } else {
+            incorrect++;
+          }
+          localExp.add({
+            ...q,
+            'selected_option': sel,
+            'correct_option': corr,
+            'is_correct': sel != null && sel == corr,
+          });
+        }
+        await OfflineCacheService.removeKey(_draftCacheKey);
+        await OfflineCacheService.removeKey('questions_current');
+        if (mounted) {
+          if (dialogCtx != null && dialogCtx!.mounted) Navigator.pop(dialogCtx!);
+          widget.onSubmitTest({
+            'score': (correct * 4) - incorrect,
+            'totalQuestions': _questions.length,
+            'totalMarks': _questions.length * 4,
+            'correct': correct,
+            'incorrect': incorrect,
+            'unattempted': unattempted,
+            'explanations': localExp,
+          });
+        }
+        return;
+      }
+
       final res = widget.customSubmit != null
           ? await widget.customSubmit!(answerPayload, _elapsedSeconds)
           : await _apiClient.submitTest(
@@ -337,23 +389,25 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
       await OfflineCacheService.removeKey('questions_current');
 
       if (mounted) {
-        Navigator.pop(context); // pop progress dialog
+        if (dialogCtx != null && dialogCtx!.mounted) Navigator.pop(dialogCtx!);
         if (res.statusCode == 200 && res.data != null) {
           final scorecard = _buildScorecard(res.data);
           widget.onSubmitTest(scorecard);
         } else {
-          throw Exception(res.data?['error'] ?? 'Submission rejected by server');
+          final errData = res.data;
+          throw Exception((errData is Map ? errData['error']?.toString() : null) ?? 'Submission rejected by server');
         }
       }
     } catch (e) {
       if (mounted) {
-        Navigator.pop(context); // pop progress dialog
+        if (dialogCtx != null && dialogCtx!.mounted) Navigator.pop(dialogCtx!);
+        final rawData = e is DioException ? e.response?.data : null;
         final errorMsg = e is DioException
-            ? (e.response?.data?['error']?.toString() ?? e.message ?? 'Network error')
+            ? ((rawData is Map ? rawData['error']?.toString() : null) ?? e.message ?? 'Network error')
             : e.toString();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to submit test: $errorMsg'),
+            content: Text('Failed to submit test: $errorMsg', style: const TextStyle(color: Colors.white)),
             backgroundColor: NeetTokens.error,
             duration: const Duration(seconds: 8),
             action: SnackBarAction(
@@ -364,6 +418,8 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
           ),
         );
       }
+    } finally {
+      _isSubmitting = false;
     }
   }
 
@@ -832,45 +888,54 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
                     onPressed: _showQuestionPalette,
                     tooltip: 'Question Palette',
                   ),
-                  Row(
-                    children: [
-                      if (_selectedAnswers.containsKey(_currentIndex)) ...[
-                        TextButton(
-                          onPressed: () => _clearAnswer(_currentIndex),
-                          child: const Text('Clear', style: TextStyle(color: NeetTokens.warning, fontWeight: FontWeight.w700)),
-                        ),
-                        const SizedBox(width: 4),
-                      ],
-                      OutlinedButton(
-                        onPressed: _currentIndex > 0
-                            ? () => _pageController.previousPage(
-                                  duration: const Duration(milliseconds: 250),
-                                  curve: Curves.easeInOut,
-                                )
-                            : null,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: NeetTokens.textSecondary,
-                          side: BorderSide(color: NeetTokens.border),
-                        ),
-                        child: const Text('Prev'),
-                      ),
-                      const SizedBox(width: 8),
-                      if (_currentIndex < _questions.length - 1)
-                        ElevatedButton(
-                          onPressed: () => _pageController.nextPage(
-                            duration: const Duration(milliseconds: 250),
-                            curve: Curves.easeInOut,
+                  Expanded(
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        if (_selectedAnswers.containsKey(_currentIndex))
+                          TextButton(
+                            onPressed: () => _clearAnswer(_currentIndex),
+                            child: const Text('Clear', style: TextStyle(color: NeetTokens.warning, fontWeight: FontWeight.w700)),
                           ),
-                          style: ElevatedButton.styleFrom(backgroundColor: NeetTokens.accentPrimary),
-                          child: const Text('Next', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                        )
-                      else
-                        ElevatedButton(
-                          onPressed: _confirmAndSubmit,
-                          style: ElevatedButton.styleFrom(backgroundColor: NeetTokens.biologyColor),
-                          child: const Text('Submit Test', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                        OutlinedButton(
+                          onPressed: _currentIndex > 0
+                              ? () => _pageController.previousPage(
+                                    duration: const Duration(milliseconds: 250),
+                                    curve: Curves.easeInOut,
+                                  )
+                              : null,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: NeetTokens.textSecondary,
+                            side: BorderSide(color: NeetTokens.border),
+                          ),
+                          child: const Text('Prev'),
                         ),
-                    ],
+                        if (_currentIndex < _questions.length - 1)
+                          ElevatedButton(
+                            onPressed: () => _pageController.nextPage(
+                              duration: const Duration(milliseconds: 250),
+                              curve: Curves.easeInOut,
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: NeetTokens.accentGlow,
+                              foregroundColor: Colors.white,
+                            ),
+                            child: const Text('Next', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                          )
+                        else
+                          ElevatedButton(
+                            onPressed: _confirmAndSubmit,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF047857),
+                              foregroundColor: Colors.white,
+                            ),
+                            child: const Text('Submit Test', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
               ),

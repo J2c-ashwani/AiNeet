@@ -16,7 +16,7 @@ export default function RevenueCharts({ planRevData, tierBarData }) {
                                     <Cell key={index} fill={entry.color} />
                                 ))}
                             </Pie>
-                            <Tooltip contentStyle={{ border: '1px solid rgba(255,255,255,0.1)', }} formatter={(v) => `₹${v}`} />
+                            <Tooltip contentStyle={{ backgroundColor: '#0f172a', color: '#f1f5f9', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)' }} formatter={(v) => `₹${v}`} />
                         </PieChart>
                     </ResponsiveContainer>
                 </div>
@@ -30,7 +30,7 @@ export default function RevenueCharts({ planRevData, tierBarData }) {
                         <BarChart data={tierBarData}>
                             <XAxis dataKey="name" stroke="#475569" fontSize={12} tickLine={false} axisLine={false} />
                             <YAxis stroke="#475569" fontSize={12} tickLine={false} axisLine={false} />
-                            <Tooltip contentStyle={{ border: '1px solid rgba(255,255,255,0.1)', }} />
+                            <Tooltip contentStyle={{ backgroundColor: '#0f172a', color: '#f1f5f9', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)' }} />
                             <Bar dataKey="users" radius={[8, 8, 0, 0]}>
                                 {tierBarData.map((entry, index) => (
                                     <Cell key={index} fill={entry.fill} />

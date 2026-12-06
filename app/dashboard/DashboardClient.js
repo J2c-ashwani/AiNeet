@@ -83,10 +83,10 @@ export default function DashboardClient() {
                     />
                     <div>
                         <h1 className="dash-greeting">
-                            Welcome back, {user?.name?.split(' ')[0]}!
+                            Welcome back, {user?.name?.split(' ')[0] || 'Aspirant'}!
                         </h1>
                         <div className="dash-xp-label">
-                            {user?.levelInfo?.xpToNext} XP to next level
+                            {user?.levelInfo?.xpToNext ?? 0} XP to next level
                         </div>
                     </div>
                 </div>

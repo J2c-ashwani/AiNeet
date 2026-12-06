@@ -3,6 +3,7 @@ import { getDb } from '@/lib/core/db';
 import { getUserFromRequest } from '@/lib/core/auth';
 import { safeUpdate } from '@/lib/core/db-safe';
 import { getLevelFromXP } from '@/lib/scoring';
+import { getUserEntitlement } from '@/lib/entitlement';
 
 export async function GET(request) {
     try {
@@ -20,21 +21,31 @@ export async function GET(request) {
 
         const { data: user } = await supabase
             .from('users')
-            .select('id, name, email, xp, level, streak, target_year, daily_goal, avatar, onboarding_completed, referral_code')
+            .select('id, name, email, xp, level, streak, target_year, daily_goal, avatar, onboarding_completed, referral_code, subscription_tier')
             .eq('id', decoded.id)
             .single();
 
         if (!user) return NextResponse.json({ user: null });
 
-        const { count: referralsCount } = await supabase
-            .from('users')
-            .select('*', { count: 'exact', head: true })
-            .eq('referred_by', decoded.id);
+        const [{ count: referralsCount }, entitlement] = await Promise.all([
+            supabase
+                .from('users')
+                .select('*', { count: 'exact', head: true })
+                .eq('referred_by', decoded.id),
+            getUserEntitlement(decoded.id),
+        ]);
+
+        const effectiveTier = entitlement?.is_premium
+            ? (entitlement.current_plan || user.subscription_tier || 'pro')
+            : 'free';
 
         const levelInfo = getLevelFromXP(user.xp);
         return NextResponse.json({
             user: {
                 ...user,
+                subscription_tier: effectiveTier,
+                is_premium: Boolean(entitlement?.is_premium),
+                entitlement,
                 referrals_count: referralsCount || 0,
                 levelInfo
             }

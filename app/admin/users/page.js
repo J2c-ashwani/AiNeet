@@ -44,7 +44,7 @@ export default function AdminUsersPage() {
     return (
         <div style={{ padding: 32 }}>
             <header style={{ marginBottom: 32 }}>
-                <h1 style={{ fontWeight: 800, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                <h1 style={{ fontWeight: 800, background: 'var(--accent-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
                     User Management
                 </h1>
                 <p style={{ marginTop: 8 }}>
@@ -86,7 +86,8 @@ export default function AdminUsersPage() {
             ) : (
                 <div style={{
                     border: '1px solid rgba(255,255,255,0.08)',
-                    overflow: 'hidden', }}>
+                    overflowX: 'auto', }}>
+                    <div style={{ minWidth: 680 }}>
                     {/* Table Header */}
                     <div style={{
                         display: 'grid', gridTemplateColumns: '48px 1.5fr 2fr 100px 120px 80px',
@@ -139,6 +140,7 @@ export default function AdminUsersPage() {
                             </div>
                         );
                     })}
+                    </div>
                 </div>
             )}
 

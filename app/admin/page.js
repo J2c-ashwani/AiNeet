@@ -48,9 +48,9 @@ export default function AdminDashboard() {
     const subBreakdown = stats?.subscriptionBreakdown || { free: 0, pro: 0, premium: 0 };
     const totalSubs = subBreakdown.free + subBreakdown.pro + subBreakdown.premium;
     const pieData = [
-        { name: 'Free', value: subBreakdown.free || 1, },
-        { name: 'Pro', value: subBreakdown.pro, },
-        { name: 'Premium', value: subBreakdown.premium, },
+        { name: 'Free', value: subBreakdown.free || 1, color: '#64748b' },
+        { name: 'Pro', value: subBreakdown.pro, color: '#3b82f6' },
+        { name: 'Premium', value: subBreakdown.premium, color: '#f59e0b' },
     ].filter(d => d.value > 0);
 
     const recentSignups = stats?.recentSignups || [];
@@ -69,9 +69,9 @@ export default function AdminDashboard() {
 
     const getTierStyle = (tier) => {
         switch (tier) {
-            case 'pro': return { bg: 'rgba(59,130,246,0.15)', border: 'rgba(59,130,246,0.3)' };
-            case 'premium': return { bg: 'rgba(245,158,11,0.15)', border: 'rgba(245,158,11,0.3)' };
-            default: return { bg: 'rgba(100,116,139,0.15)', border: 'rgba(100,116,139,0.3)' };
+            case 'pro': return { bg: 'rgba(59,130,246,0.15)', border: 'rgba(59,130,246,0.3)', color: '#60a5fa' };
+            case 'premium': return { bg: 'rgba(245,158,11,0.15)', border: 'rgba(245,158,11,0.3)', color: '#fbbf24' };
+            default: return { bg: 'rgba(100,116,139,0.15)', border: 'rgba(100,116,139,0.3)', color: '#cbd5e1' };
         }
     };
 
@@ -80,7 +80,8 @@ export default function AdminDashboard() {
             <header style={{ marginBottom: 32 }}>
                 <h1 style={{
                     fontWeight: 800,
-                    WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent'
+                    background: 'var(--accent-gradient)',
+                    WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text'
                 }}>
                     Dashboard Overview
                 </h1>

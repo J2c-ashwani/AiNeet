@@ -137,60 +137,68 @@ class _NativeDashboardScreenState extends State<NativeDashboardScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        GestureDetector(
-                          onTap: () {
-                            NeetTokens.hapticSelection();
-                            widget.onOpenProfile();
-                          },
-                          child: Container(
-                            width: 52,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              gradient: NeetTokens.primaryGradient,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: NeetTokens.accentPrimary.withValues(alpha: 0.35),
-                                  blurRadius: 12,
+                    Expanded(
+                      child: Row(
+                        children: [
+                          GestureDetector(
+                            onTap: () {
+                              NeetTokens.hapticSelection();
+                              widget.onOpenProfile();
+                            },
+                            child: Container(
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(
+                                gradient: NeetTokens.primaryGradient,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: NeetTokens.accentPrimary.withValues(alpha: 0.35),
+                                    blurRadius: 12,
+                                  ),
+                                ],
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                userName.isNotEmpty ? userName[0].toUpperCase() : 'A',
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
                                 ),
-                              ],
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              userName.isNotEmpty ? userName[0].toUpperCase() : 'A',
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 14),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Hi, $userName! 👋',
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                                color: NeetTokens.textPrimary,
-                              ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Hi, $userName! 👋',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                    color: NeetTokens.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'NEET $targetYear Target Standard',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: NeetTokens.textMuted,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'NEET $targetYear Target Standard',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: NeetTokens.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
                     IconButton(
                       onPressed: widget.onOpenProfile,
@@ -917,31 +925,30 @@ class _NativeDashboardScreenState extends State<NativeDashboardScreen> {
           ),
           const SizedBox(height: 12),
           // Category Selector Chips (UR, OBC, EWS, SC, ST)
-          Row(
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
             children: ['UR', 'OBC', 'EWS', 'SC', 'ST'].map((cat) {
               final isCatSelected = _selectedCategory == cat;
-              return Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text(
-                    cat,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: isCatSelected ? Colors.white : NeetTokens.textSecondary,
-                    ),
+              return ChoiceChip(
+                label: Text(
+                  cat,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: isCatSelected ? Colors.white : NeetTokens.textSecondary,
                   ),
-                  selected: isCatSelected,
-                  selectedColor: NeetTokens.accentPrimary,
-                  backgroundColor: NeetTokens.bgCard,
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  onSelected: (val) {
-                    if (val) {
-                      setState(() => _selectedCategory = cat);
-                      NeetTokens.hapticSelection();
-                    }
-                  },
                 ),
+                selected: isCatSelected,
+                selectedColor: NeetTokens.accentPrimary,
+                backgroundColor: NeetTokens.bgCard,
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                onSelected: (val) {
+                  if (val) {
+                    setState(() => _selectedCategory = cat);
+                    NeetTokens.hapticSelection();
+                  }
+                },
               );
             }).toList(),
           ),

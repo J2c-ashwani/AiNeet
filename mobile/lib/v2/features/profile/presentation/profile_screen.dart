@@ -33,6 +33,7 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
     {
       'id': 'first_test',
       'title': 'First Drill',
+      'backendTitle': 'First Steps',
       'icon': '🎯',
       'desc': 'Completed your first practice test',
       'unlocked': false,
@@ -40,36 +41,41 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
     {
       'id': 'streak_7',
       'title': '7-Day Streak',
+      'backendTitle': 'Week Warrior',
       'icon': '🔥',
       'desc': 'Studied 7 consecutive days',
       'unlocked': false,
     },
     {
-      'id': 'duel_victor',
-      'title': 'Duel Victor',
+      'id': 'test_veteran',
+      'title': 'Test Veteran',
+      'backendTitle': 'Test Veteran',
       'icon': '⚔️',
-      'desc': 'Challenged a peer in 1v1 Battleground',
+      'desc': 'Completed 10 tests',
       'unlocked': false,
     },
     {
-      'id': 'accuracy_90',
-      'title': 'Sniper Accuracy',
+      'id': 'speed_demon',
+      'title': 'Speed Demon',
+      'backendTitle': 'Speed Demon',
       'icon': '⚡',
-      'desc': 'Achieved >90% accuracy in a test',
+      'desc': 'Answered a question in under 10 seconds',
       'unlocked': false,
     },
     {
-      'id': 'mock_champion',
-      'title': '720 Mock Ace',
+      'id': 'perfect_score',
+      'title': 'Perfectionist',
+      'backendTitle': 'Perfectionist',
       'icon': '🏆',
-      'desc': 'Completed a full-length NTA mock test',
+      'desc': 'Scored 100% in a practice test',
       'unlocked': false,
     },
     {
       'id': 'ncert_reader',
       'title': 'NCERT Explorer',
+      'backendTitle': 'NCERT Explorer',
       'icon': '📚',
-      'desc': 'Read all biology chapter notes',
+      'desc': 'Read NCERT biology chapter notes',
       'unlocked': false,
     },
   ];
@@ -146,10 +152,11 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
   Future<void> _openParentalControlsSheet() async {
     NeetTokens.hapticSelection();
 
-    String currentEmail = '';
-    String currentPhone = '';
+    final emailController = TextEditingController();
+    final phoneController = TextEditingController();
     bool consent = true;
     bool isLoading = true;
+    bool fetchStarted = false;
 
     showModalBottomSheet(
       context: context,
@@ -161,26 +168,25 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
       builder: (modalCtx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
-            // Load initial parent settings if first open
-            if (isLoading) {
+            if (isLoading && !fetchStarted) {
+              fetchStarted = true;
               _apiClient.getParentSettings().then((res) {
-                if (res.statusCode == 200 && res.data != null) {
+                if (!ctx.mounted) return;
+                if (res.statusCode == 200 && res.data is Map) {
+                  final map = Map<String, dynamic>.from(res.data as Map);
+                  emailController.text = map['parent_email']?.toString() ?? '';
+                  phoneController.text = map['parent_phone']?.toString() ?? '';
                   setModalState(() {
-                    currentEmail = res.data['parent_email']?.toString() ?? '';
-                    currentPhone = res.data['parent_phone']?.toString() ?? '';
-                    consent = res.data['parent_consent_given_at'] != null;
+                    consent = map['parent_consent_given_at'] != null;
                     isLoading = false;
                   });
                 } else {
                   setModalState(() => isLoading = false);
                 }
               }).catchError((_) {
-                setModalState(() => isLoading = false);
+                if (ctx.mounted) setModalState(() => isLoading = false);
               });
             }
-
-            final emailController = TextEditingController(text: currentEmail);
-            final phoneController = TextEditingController(text: currentPhone);
 
             return Padding(
               padding: EdgeInsets.only(
@@ -257,7 +263,6 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
                             borderSide: const BorderSide(color: NeetTokens.accentPrimary),
                           ),
                         ),
-                        onChanged: (val) => currentEmail = val,
                       ),
                       const SizedBox(height: 14),
 
@@ -286,7 +291,6 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
                             borderSide: const BorderSide(color: NeetTokens.accentPrimary),
                           ),
                         ),
-                        onChanged: (val) => currentPhone = val,
                       ),
                       const SizedBox(height: 16),
 
@@ -320,10 +324,12 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
                           NeetTokens.hapticMedium();
                           final messenger = ScaffoldMessenger.of(context);
                           final nav = Navigator.of(ctx);
+                          final email = emailController.text.trim();
+                          final phone = phoneController.text.trim();
                           try {
                             final saveRes = await _apiClient.updateParentSettings(
-                              parentEmail: currentEmail,
-                              parentPhone: currentPhone,
+                              parentEmail: email,
+                              parentPhone: phone,
                               consentGiven: consent,
                             );
                             if (ctx.mounted) {
@@ -331,14 +337,23 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
                               if (saveRes.statusCode == 200) {
                                 messenger.showSnackBar(
                                   const SnackBar(
-                                    content: Text('Parent settings updated successfully!'),
+                                    content: Text(
+                                      'Parent settings updated successfully!',
+                                      style: TextStyle(color: Colors.white),
+                                    ),
                                     backgroundColor: NeetTokens.biologyColor,
                                   ),
                                 );
                               } else {
+                                final errText = saveRes.data is Map
+                                    ? saveRes.data['error']?.toString()
+                                    : null;
                                 messenger.showSnackBar(
                                   SnackBar(
-                                    content: Text(saveRes.data?['error']?.toString() ?? 'Failed to update settings.'),
+                                    content: Text(
+                                      errText ?? 'Failed to update settings.',
+                                      style: const TextStyle(color: Colors.white),
+                                    ),
                                     backgroundColor: NeetTokens.warning,
                                   ),
                                 );
@@ -349,7 +364,10 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
                               nav.pop();
                               messenger.showSnackBar(
                                 const SnackBar(
-                                  content: Text('Could not save settings. Please retry.'),
+                                  content: Text(
+                                    'Could not save settings. Please retry.',
+                                    style: TextStyle(color: Colors.white),
+                                  ),
                                   backgroundColor: NeetTokens.warning,
                                 ),
                               );
@@ -374,7 +392,10 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      emailController.dispose();
+      phoneController.dispose();
+    });
   }
 
   @override
@@ -532,7 +553,12 @@ class _NativeProfileScreenState extends State<NativeProfileScreen> {
         itemBuilder: (context, index) {
           final b = _defaultBadges[index];
           final isUnlocked = (b['id'] == 'streak_7' && _userStreak >= 7) ||
-              _achievements.any((a) => a['achievement_id'] == b['id'] || a['badge_name'] == b['title']);
+              _achievements.any((a) =>
+                  a['badge_type'] == b['id'] ||
+                  a['achievement_id'] == b['id'] ||
+                  a['badge_name'] == b['title'] ||
+                  a['badge_name'] == b['backendTitle'] ||
+                  a['name'] == b['title']);
 
           return Container(
             padding: const EdgeInsets.all(8),

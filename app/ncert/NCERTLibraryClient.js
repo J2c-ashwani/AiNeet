@@ -138,7 +138,7 @@ export default function NCERTLibraryClient() {
 
                                     {isExpanded && (
                                         <div style={{ marginTop: 20, borderTop: '1px solid var(--border)', paddingTop: 16 }}>
-                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 12 }}>
+                                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))', gap: 12 }}>
                                                 {book.chapters.map(ch => (
                                                     <div key={ch.ch}
                                                         style={{

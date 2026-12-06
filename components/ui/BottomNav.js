@@ -65,9 +65,6 @@ export function BottomNav() {
 
     return (
         <>
-            {/* Spacer — mobile only via CSS */}
-            <div className="bottom-nav-spacer" style={{ height: 'calc(64px + env(safe-area-inset-bottom, 0px))' }} aria-hidden="true" />
-
             {/* Tools Drawer Overlay */}
             {drawerOpen && (
                 <div
@@ -85,7 +82,9 @@ export function BottomNav() {
                 role="dialog"
                 aria-label="Study Tools"
                 aria-modal="true"
-                className="bottom-nav-mobile"
+                aria-hidden={!drawerOpen}
+                inert={!drawerOpen ? '' : undefined}
+                className="bottom-nav-drawer"
                 style={{
                     position: 'fixed', bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))',
                     left: 0, right: 0, zIndex: 'var(--z-sticky)',
@@ -94,10 +93,11 @@ export function BottomNav() {
                     borderRadius: 'var(--radius-xl, 20px) var(--radius-xl, 20px) 0 0',
                     padding: '20px 20px 8px',
                     transform: drawerOpen ? 'translateY(0)' : 'translateY(110%)',
-                    transition: 'transform 280ms cubic-bezier(0.34, 1.1, 0.64, 1)',
+                    visibility: drawerOpen ? 'visible' : 'hidden',
+                    pointerEvents: drawerOpen ? 'auto' : 'none',
+                    transition: 'transform 280ms cubic-bezier(0.34, 1.1, 0.64, 1), visibility 280ms',
                     maxHeight: '72vh',
                     overflowY: 'auto',
-                    display: 'block',
                 }}
             >
                 {/* Drawer handle */}

@@ -65,7 +65,7 @@ export default function ParentSettings() {
         <div className="card">
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
                 <h3 style={{ fontSize: '1.4rem', margin: 0 }}>👨‍👩‍👧‍👦 Parent Connect</h3>
-                <span className="badge badge-warning" style={{ fontSize: '0.75rem', padding: '4px 8px' }}>Early Access Beta</span>
+                <span className="badge-warning">Early Access Beta</span>
             </div>
             <p className="text-muted text-sm space_mb_6" style={{ lineHeight: 1.6 }}>
                 Add your parent's details to send them <strong style={{ color: 'var(--text-primary)' }}>Weekly Progress Reports</strong>.

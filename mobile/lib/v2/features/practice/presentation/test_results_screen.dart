@@ -16,12 +16,12 @@ class NativeTestResultsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int totalQuestions = resultData['totalQuestions'] ?? 0;
-    final int correctAnswers = resultData['correct'] ?? 0;
-    final int score = resultData['score'] ?? 0;
-    final int incorrect = resultData['incorrect'] ?? 0;
-    final int unattempted = resultData['unattempted'] ?? 0;
-    final List<dynamic> explanations = resultData['explanations'] ?? [];
+    final int totalQuestions = (resultData['totalQuestions'] as num?)?.toInt() ?? 0;
+    final int correctAnswers = (resultData['correct'] as num?)?.toInt() ?? 0;
+    final int score = (resultData['score'] as num?)?.toInt() ?? 0;
+    final int incorrect = (resultData['incorrect'] as num?)?.toInt() ?? 0;
+    final int unattempted = (resultData['unattempted'] as num?)?.toInt() ?? 0;
+    final List<dynamic> explanations = (resultData['explanations'] is List) ? (resultData['explanations'] as List) : [];
     final int totalMarks = (resultData['totalMarks'] is num && (resultData['totalMarks'] as num) > 0)
         ? (resultData['totalMarks'] as num).toInt()
         : (totalQuestions >= 180 ? 720 : totalQuestions * 4);

@@ -70,7 +70,7 @@ export default function SnapSolver({ onSolutionReceived, userTier }) {
             {!preview ? (
                 <div
                     onClick={() => isPremium ? fileInputRef.current?.click() : setError("🔒 Upgrade to Premium to use this feature.")}
-                    className={`border-2 border-dashed border-gray-700 rounded-xl h-32 flex flex-col items-center justify-center cursor-pointer transition-colors ${isPremium ? 'hover:border-blue-500 hover:bg-gray-800' : 'opacity-50'}`}
+                    className={`border-2 border-dashed border-gray-700 rounded-xl h-32 flex flex-col items-center justify-center cursor-pointer transition-colors ${isPremium ? 'hover:border-blue-500 hover:bg-gray-800' : 'surface_gray_900_50'}`}
                 >
                     <span className="text-3xl space_mb_2">📷</span>
                     <p className="tone_gray_400 text-sm">Tap to take a photo of your doubt</p>

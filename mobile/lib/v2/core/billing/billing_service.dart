@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import '../../../core/ad_service.dart';
 import '../api/api_client.dart';
 
 class BillingStatusEvent {
@@ -132,7 +133,7 @@ class NativeBillingService {
     for (final p in _availableProducts) {
       if (p.id == targetId) return p;
     }
-    return _availableProducts.isNotEmpty ? _availableProducts.first : null;
+    return null;
   }
 
   /// Launch Google Play subscription flow (result delivered asynchronously on purchaseStream).
@@ -181,6 +182,7 @@ class NativeBillingService {
         if (purchase.pendingCompletePurchase) {
           await _iap.completePurchase(purchase);
         }
+        AdService().setPremiumUser(true);
         return (res.data is Map ? res.data['plan']?.toString() : null) ??
             (purchase.productID == premiumProductId ? 'premium' : 'pro');
       }

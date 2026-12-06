@@ -92,7 +92,8 @@ export default function AdminLayout({ children }) {
                 <div style={{ padding: '28px 24px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                     <h1 style={{
                         fontWeight: 800,
-                        WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent'
+                        background: 'var(--accent-gradient)',
+                        WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text'
                     }}>
                         Admin Portal
                     </h1>

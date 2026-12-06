@@ -1,7 +1,7 @@
 'use client';
 import { Icon } from '@/components/ui/Icon';
 import { useState, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { createSupabaseClient } from '@/utils/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { copyToClipboard } from '@/lib/utils/clipboard';
@@ -11,11 +11,12 @@ import MathRenderer from '@/components/MathRenderer';
 
 export default function BattlegroundPageContent() {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const { user, loading: authLoading } = useAuth();
     const [view, setView] = useState('home'); // home | lobby | test | results
     const [battleId, setBattleId] = useState(null);
     const [inviteCode, setInviteCode] = useState('');
-    const [joinCode, setJoinCode] = useState('');
+    const [joinCode, setJoinCode] = useState(() => (searchParams.get('joinCode') || '').toUpperCase());
     const [battle, setBattle] = useState(null);
     const [participants, setParticipants] = useState([]);
     const [answers, setAnswers] = useState({});
@@ -286,11 +287,15 @@ export default function BattlegroundPageContent() {
                     </div>
                 </Card>
 
-                {/* Start Button (creator only) */}
-                {battle?.creatorId === user?.id && (
+                {/* Start Button (creator only) vs Waiting Status */}
+                {battle?.creatorId === user?.id ? (
                     <Button variant="primary" size="lg" onClick={handleStart} className="bg-start-btn">
                         <Icon name="Zap" /> Start Battle for Everyone ({participants.length} players)
                     </Button>
+                ) : (
+                    <div style={{ textAlign: 'center', padding: 16, borderRadius: 'var(--radius-md)', background: 'var(--bg-glass)', border: '1px solid var(--border-color)', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                        Waiting for host to start the battle...
+                    </div>
                 )}
             </div>
         </div>

@@ -65,9 +65,11 @@ class _NativeOtpScreenState extends State<NativeOtpScreen> {
       } else {
         await NeetApiClient().resendOtp(widget.email);
       }
+      if (!mounted) return;
       _startCooldown();
       setState(() => _successMessage = 'A new verification code has been sent to your email.');
     } catch (e) {
+      if (!mounted) return;
       setState(() => _errorMessage = 'Failed to resend code. Please try again.');
     }
   }
@@ -87,24 +89,27 @@ class _NativeOtpScreenState extends State<NativeOtpScreen> {
 
     try {
       final res = await NeetApiClient().verifyOtp(widget.email, otp, type: widget.otpType);
-      if (res.statusCode == 200) {
-        final data = res.data;
-        final token = data['token'] ?? data['access_token'];
-        if (token != null) {
+      if (res.statusCode == 200 && res.data is Map) {
+        final data = res.data as Map;
+        final token = (data['token'] ?? data['access_token'])?.toString();
+        if (token != null && token.isNotEmpty) {
           await SecureStorageService.saveSession(
             token: token,
-            refreshToken: data['refresh_token'] ?? data['refreshToken'],
+            refreshToken: (data['refresh_token'] ?? data['refreshToken'])?.toString(),
             userId: data['user']?['id']?.toString() ?? '',
             email: widget.email,
           );
+          if (!mounted) return;
           widget.onOtpSuccess();
           return;
         }
       }
+      if (!mounted) return;
       setState(() {
-        _errorMessage = res.data['error'] ?? 'Invalid code. Please check and try again.';
+        _errorMessage = (res.data is Map ? res.data['error']?.toString() : null) ?? 'Invalid code. Please check and try again.';
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _errorMessage = 'Verification failed. Please try again.';
       });
@@ -129,7 +134,7 @@ class _NativeOtpScreenState extends State<NativeOtpScreen> {
         ),
       ),
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -184,7 +189,7 @@ class _NativeOtpScreenState extends State<NativeOtpScreen> {
                 keyboardType: TextInputType.number,
                 maxLength: 8,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 24, letterSpacing: 8),
+                style: const TextStyle(fontSize: 24, letterSpacing: 8, color: NeetTokens.textPrimary),
                 decoration: InputDecoration(
                   counterText: '',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -207,10 +212,10 @@ class _NativeOtpScreenState extends State<NativeOtpScreen> {
                 ),
                 child: _isLoading
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                    : Text('Verify', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    : const Text('Verify', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ),
 
-              const Spacer(),
+              const SizedBox(height: 24),
 
               TextButton(
                 onPressed: _cooldown > 0 ? null : _handleResend,

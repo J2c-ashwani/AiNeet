@@ -21,9 +21,14 @@ export default function ResultsPage({ params }) {
         const loadResults = async () => {
             const stored = sessionStorage.getItem('testResults');
             if (stored) {
-                setResults(JSON.parse(stored));
-                setTimeout(() => showNativeInterstitial('test_results'), 1500);
-                return;
+                try {
+                    const parsed = JSON.parse(stored);
+                    if (parsed?.testId && String(parsed.testId) === String(testId)) {
+                        setResults(parsed);
+                        setTimeout(() => showNativeInterstitial('test_results'), 1500);
+                        return;
+                    }
+                } catch {}
             }
 
             try {
@@ -32,7 +37,7 @@ export default function ResultsPage({ params }) {
                 const data = await res.json();
                 if (cancelled) return;
                 setResults(data);
-                sessionStorage.setItem('testResults', JSON.stringify(data));
+                sessionStorage.setItem('testResults', JSON.stringify({ ...data, testId }));
                 setTimeout(() => showNativeInterstitial('test_results'), 1500);
             } catch {
                 if (!cancelled) window.location.href = '/dashboard';
@@ -83,7 +88,7 @@ export default function ResultsPage({ params }) {
                 <Card className="animate-fade-in-up" style={{ marginBottom: 24, padding: '40px 24px' }}>
                     <div className="results-score-section">
                         <div className="results-score-value">{score.scaledScore}</div>
-                        <div className="results-score-label">out of 720</div>
+                        <div className="results-score-label">out of {score.maxMarks || (answers?.length ? answers.length * 4 : 720)}</div>
 
                         <div className="results-bar">
                             <div className="results-bar-correct" style={{ flex: score.correct }} />

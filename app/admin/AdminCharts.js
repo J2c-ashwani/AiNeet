@@ -26,8 +26,8 @@ export default function AdminCharts({ chartData, pieData, totalSubs }) {
                             <XAxis dataKey="date" stroke="#475569" fontSize={12} tickLine={false} axisLine={false} />
                             <YAxis stroke="#475569" fontSize={12} tickLine={false} axisLine={false} />
                             <Tooltip
-                                contentStyle={{ border: '1px solid rgba(255,255,255,0.1)', }}
-                                labelStyle={{ }}
+                                contentStyle={{ backgroundColor: '#0f172a', color: '#f1f5f9', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)' }}
+                                labelStyle={{ color: '#f1f5f9' }}
                             />
                             <Area type="monotone" dataKey="tests" stroke="#6366f1" strokeWidth={2} fill="url(#colorTests)" name="Tests" />
                             <Area type="monotone" dataKey="accuracy" stroke="#10b981" strokeWidth={2} fill="url(#colorAccuracy)" name="Avg Accuracy %" />
@@ -46,10 +46,10 @@ export default function AdminCharts({ chartData, pieData, totalSubs }) {
                         <PieChart>
                             <Pie data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={75} paddingAngle={3} dataKey="value">
                                 {pieData.map((entry, index) => (
-                                    <Cell key={index} fill={entry.color} />
+                                    <Cell key={index} fill={entry.color || '#6366f1'} />
                                 ))}
                             </Pie>
-                            <Tooltip contentStyle={{ border: '1px solid rgba(255,255,255,0.1)', }} />
+                            <Tooltip contentStyle={{ backgroundColor: '#0f172a', color: '#f1f5f9', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)' }} />
                         </PieChart>
                     </ResponsiveContainer>
                 </div>

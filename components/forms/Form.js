@@ -8,10 +8,10 @@ import { FormProvider, useFormContext } from 'react-hook-form';
  * MD Mandate: Every form MUST use typed validation and canonical error rendering.
  * Wraps the standard HTML form with react-hook-form context.
  */
-export function Form({ methods, onSubmit, children, className = '' }) {
+export function Form({ methods, onSubmit, children, className = '', style }) {
   return (
     <FormProvider {...methods}>
-      <form onSubmit={methods.handleSubmit(onSubmit)} className={`space-y-4 ${className}`}>
+      <form onSubmit={methods.handleSubmit(onSubmit)} className={`space-y-4 ${className}`} style={style}>
         {children}
       </form>
     </FormProvider>

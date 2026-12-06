@@ -279,10 +279,10 @@ class _NativeAnalyticsScreenState extends State<NativeAnalyticsScreen> {
   }
 
   Widget _buildRankPredictionCard(Map<String, dynamic> rankPrediction) {
-    final predictedScore = rankPrediction['predictedScore'] ?? 540;
-    final predictedRank = rankPrediction['predictedRank'] ?? 68000;
-    final percentile = (rankPrediction['percentile'] as num? ?? 92.5).toDouble();
-    final college = rankPrediction['collegePossibility']?.toString() ?? 'High probability for Government Medical College';
+    final predictedScore = rankPrediction['predictedScore'] ?? '--';
+    final predictedRank = rankPrediction['predictedRank'] ?? '--';
+    final percentile = (rankPrediction['percentile'] as num?)?.toDouble() ?? 0.0;
+    final college = rankPrediction['collegePossibility']?.toString() ?? 'Complete tests to generate your college prediction band.';
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -366,11 +366,18 @@ class _NativeAnalyticsScreenState extends State<NativeAnalyticsScreen> {
 
   Widget _buildSubjectPerformanceCard(List<dynamic> subjects) {
     if (subjects.isEmpty) {
-      subjects = [
-        {'name': 'Biology', 'avg_accuracy': 78, 'total_attempted': 140, 'total_correct': 109, 'color': '#22c55e'},
-        {'name': 'Chemistry', 'avg_accuracy': 65, 'total_attempted': 90, 'total_correct': 58, 'color': '#06b6d4'},
-        {'name': 'Physics', 'avg_accuracy': 58, 'total_attempted': 90, 'total_correct': 52, 'color': '#6366f1'},
-      ];
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: NeetTokens.bgSecondary,
+          borderRadius: BorderRadius.circular(NeetTokens.radiusMd),
+          border: Border.all(color: NeetTokens.border),
+        ),
+        child: const Text(
+          'Take a test across Physics, Chemistry, or Biology to unlock your real subject-wise breakdown.',
+          style: TextStyle(fontSize: 13, color: NeetTokens.textSecondary),
+        ),
+      );
     }
 
     return Container(
@@ -563,8 +570,9 @@ class _NativeAnalyticsScreenState extends State<NativeAnalyticsScreen> {
   Widget _buildTestHistoryTile(dynamic test) {
     final type = test['type']?.toString().toUpperCase() ?? 'CUSTOM';
     final score = (test['score'] as num? ?? 0).toDouble();
-    final totalQ = test['total_questions'] as int? ?? 0;
-    final correct = test['correct_count'] as int? ?? 0;
+    final totalQ = (test['total_questions'] as num?)?.toInt() ?? 0;
+    final totalMarks = (test['total_marks'] as num?)?.toInt() ?? (totalQ > 0 ? totalQ * 4 : 720);
+    final correct = (test['correct_count'] as num?)?.toInt() ?? 0;
     final completedAt = test['completed_at']?.toString() ?? '';
     final dateStr = completedAt.length >= 10 ? completedAt.substring(0, 10) : 'Recent';
 
@@ -599,7 +607,7 @@ class _NativeAnalyticsScreenState extends State<NativeAnalyticsScreen> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '${score.toStringAsFixed(0)} / 720',
+                '${score.toStringAsFixed(0)} / $totalMarks',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: NeetTokens.accentPrimary),
               ),
               const SizedBox(height: 2),

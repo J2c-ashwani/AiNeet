@@ -69,7 +69,7 @@ export default function AdminNCERTPage() {
     return (
         <div style={{ padding: 32 }}>
             <header style={{ marginBottom: 32 }}>
-                <h1 style={{ fontWeight: 800, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                <h1 style={{ fontWeight: 800, background: 'var(--accent-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
                     NCERT Library Manager
                 </h1>
                 <p style={{ marginTop: 8 }}>Upload and manage NCERT textbook PDFs for AI-powered learning.</p>

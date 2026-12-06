@@ -102,7 +102,7 @@ export default function DownloadClient() {
                     <p style={styles.trustText}>
                         Absolutely! This is the official AI NEET Coach app built by the same team that runs{' '}
                         <a href="https://aineetcoach.com" style={styles.link}>aineetcoach.com</a>.
-                        The APK is code-signed and contains no ads, trackers, or malware.
+                        The APK is code-signed and contains no third-party malware or trackers.
                         We're working on getting it on the Google Play Store soon!
                     </p>
                 </div>
@@ -315,13 +315,13 @@ const styles = {
         display: 'flex',
         alignItems: 'center',
         gap: '10px',
-        color: '#64748b',
+        color: '#94a3b8',
         fontSize: '0.9rem',
         flexWrap: 'wrap',
         justifyContent: 'center',
     },
     metaItem: {},
-    metaDivider: { color: '#334155' },
+    metaDivider: { color: '#94a3b8' },
 
     // Features
     featuresSection: {
@@ -451,6 +451,6 @@ const styles = {
     },
     footerNote: {
         fontSize: '0.9rem',
-        color: '#64748b',
+        color: '#94a3b8',
     },
 };

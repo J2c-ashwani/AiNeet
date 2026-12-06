@@ -58,8 +58,8 @@ export function TrustBadge({ type, meta = {}, className = '' }) {
                 letterSpacing: '0.01em',
                 lineHeight: 1,
             }}>
-                {type === 'autosaved' && meta.seconds 
-                    ? `Autosaved ${meta.seconds}s ago` 
+                {(type === 'autosaved' || type === 'autosave') && meta.seconds !== undefined
+                    ? `Autosaved ${meta.seconds}s ago`
                     : cfg.label}
             </span>
         </div>

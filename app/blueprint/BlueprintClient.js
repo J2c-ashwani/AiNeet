@@ -11,12 +11,12 @@ const SUBJECT_CONFIG = {
 
 function HeatCell({ value, maxValue }) {
     const intensity = value / maxValue;
-    const bg = intensity > 0.7 ? 'rgba(239,68,68,0.7)'
-        : intensity > 0.4 ? 'rgba(245,158,11,0.5)'
-            : intensity > 0 ? 'rgba(34,197,94,0.3)'
-                : 'rgba(255,255,255,0.03)';
+    const heatClass = intensity > 0.7 ? 'blueprint-heat-high'
+        : intensity > 0.4 ? 'blueprint-heat-mid'
+            : intensity > 0 ? 'blueprint-heat-low'
+                : 'blueprint-heat-zero';
     return (
-        <td style={{ background: bg, textAlign: 'center', padding: '8px 12px', fontWeight: value > 3 ? 800 : 500, borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+        <td className={heatClass} style={{ textAlign: 'center', padding: '8px 12px', fontWeight: value > 3 ? 800 : 500, borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
             {value || '—'}
         </td>
     );
@@ -114,13 +114,13 @@ export default function BlueprintPageContent() {
                 </div>
 
                 {/* View Type Toggle */}
-                <div style={{ display: 'flex', gap: 8, padding: 6, width: 'fit-content', margin: '0 0 24px 0', background: 'var(--bg-glass)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', maxWidth: '100%', gap: 8, padding: 6, width: 'fit-content', margin: '0 0 24px 0', background: 'var(--bg-glass)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
                     <Button
                         variant={viewType === 'topic' ? 'primary' : 'ghost'}
                         onClick={() => setViewType('topic')}
                         style={{
                             padding: '8px 24px', fontWeight: 600,
-                            background: viewType === 'topic' ? 'var(--accent-primary)' : 'transparent',
+                            background: viewType === 'topic' ? 'var(--primary-dark)' : 'transparent',
                             color: viewType === 'topic' ? 'var(--text-primary)' : 'var(--text-secondary)',
                             border: 'none', cursor: 'pointer', transition: 'all 0.2s'
                         }}
@@ -132,7 +132,7 @@ export default function BlueprintPageContent() {
                         onClick={() => setViewType('chapter')}
                         style={{
                             padding: '8px 24px', fontWeight: 600,
-                            background: viewType === 'chapter' ? 'var(--accent-primary)' : 'transparent',
+                            background: viewType === 'chapter' ? 'var(--primary-dark)' : 'transparent',
                             color: viewType === 'chapter' ? 'var(--text-primary)' : 'var(--text-secondary)',
                             border: 'none', cursor: 'pointer', transition: 'all 0.2s'
                         }}
@@ -184,11 +184,11 @@ export default function BlueprintPageContent() {
                 </div>
 
                 {/* Heatmap Legend */}
-                <div style={{ display: 'flex', gap: 16, marginBottom: 16, alignItems: 'center', }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16, alignItems: 'center' }}>
                     <span>Weightage:</span>
-                    <span style={{ padding: '2px 10px', }}>Low (1-2)</span>
-                    <span style={{ padding: '2px 10px', }}>Medium (3)</span>
-                    <span style={{ padding: '2px 10px', }}>High (4+)</span>
+                    <span className="blueprint-heat-low" style={{ padding: '4px 10px', borderRadius: 6, fontSize: '0.8rem', fontWeight: 600 }}>Low (1-2)</span>
+                    <span className="blueprint-heat-mid" style={{ padding: '4px 10px', borderRadius: 6, fontSize: '0.8rem', fontWeight: 600 }}>Medium (3)</span>
+                    <span className="blueprint-heat-high" style={{ padding: '4px 10px', borderRadius: 6, fontSize: '0.8rem', fontWeight: 600 }}>High (4+)</span>
                 </div>
 
                 {/* Blueprint Table */}
@@ -196,7 +196,7 @@ export default function BlueprintPageContent() {
                     <table style={{ width: '100%', borderCollapse: 'collapse', }}>
                         <thead>
                             <tr >
-                                <th style={{ textAlign: 'left', padding: '14px 16px', fontWeight: 700, position: 'sticky', left: 0, }}>
+                                <th style={{ textAlign: 'left', padding: '14px 16px', fontWeight: 700, position: 'sticky', left: 0, background: 'var(--bg-secondary)', color: 'var(--text-primary)', zIndex: 2 }}>
                                     Chapter / Topic
                                 </th>
                                 {years.map(y => (
@@ -221,7 +221,7 @@ export default function BlueprintPageContent() {
                                         onMouseEnter={(e) => c.isNested && (e.currentTarget.style.background = 'rgba(255,255,255,0.03)')}
                                         onMouseLeave={(e) => c.isNested && (e.currentTarget.style.background = 'transparent')}
                                     >
-                                        <td style={{ padding: '10px 16px', fontWeight: 600, position: 'sticky', left: 0, background: i % 2 === 0 ? 'var(--text-primary)' : 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                                        <td style={{ padding: '10px 16px', fontWeight: 600, position: 'sticky', left: 0, background: i % 2 === 0 ? 'var(--bg-primary)' : 'var(--bg-secondary)', color: 'var(--text-primary)', whiteSpace: 'nowrap', zIndex: 1 }}>
                                             <span style={{ marginRight: 8, fontWeight: 400 }}>#{i + 1}</span>
                                             {c.isNested && (
                                                 <span style={{ display: 'inline-block', width: 20, verticalAlign: 'middle', userSelect: 'none' }}>
@@ -240,7 +240,7 @@ export default function BlueprintPageContent() {
                                     {/* Render Subtopics if expanded */}
                                     {c.isNested && expandedChapters[c.chapter] && c.subTopics.map((topic, tIdx) => (
                                         <tr key={topic.topic} style={{ borderBottom: '1px solid rgba(255,255,255,0.02)' }}>
-                                            <td style={{ padding: '8px 16px 8px 48px', fontWeight: 400, position: 'sticky', left: 0, whiteSpace: 'nowrap' }}>
+                                            <td style={{ padding: '8px 16px 8px 48px', fontWeight: 400, position: 'sticky', left: 0, background: 'var(--bg-primary)', color: 'var(--text-secondary)', whiteSpace: 'nowrap', zIndex: 1 }}>
                                                 <span style={{ marginRight: 6 }}>↳</span> {topic.topic}
                                             </td>
                                             {years.map(y => (

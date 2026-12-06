@@ -72,31 +72,41 @@ class _NativeSettingsScreenState extends State<NativeSettingsScreen> {
             child: Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: NeetTokens.accentPrimary),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: NeetTokens.accentPrimary,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () async {
+              final nextPwd = pwdController.text.trim();
+              if (nextPwd.length < 8) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Password must be at least 8 characters.', style: TextStyle(color: Colors.white))),
+                );
+                return;
+              }
               Navigator.pop(ctx);
               try {
                 await NeetApiClient().dio.post('/api/auth/update-password', data: {
-                  'password': pwdController.text,
+                  'password': nextPwd,
                 });
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Password updated successfully')),
+                    const SnackBar(content: Text('Password updated successfully', style: TextStyle(color: Colors.white))),
                   );
                 }
               } catch (e) {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Failed to update password')),
+                    const SnackBar(content: Text('Failed to update password. Please retry.', style: TextStyle(color: Colors.white))),
                   );
                 }
               }
             },
-            child: Text('Save'),
+            child: const Text('Save'),
           ),
         ],
       ),
-    );
+    ).whenComplete(() => pwdController.dispose());
   }
 
   void _showDeleteAccountDialog() {
@@ -104,15 +114,18 @@ class _NativeSettingsScreenState extends State<NativeSettingsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: NeetTokens.bgSecondary,
-        title: Text('Delete Account'),
-        content: Text('Are you sure? This action cannot be undone and all your data will be permanently deleted.'),
+        title: const Text('Delete Account'),
+        content: const Text('Are you sure? This action cannot be undone and all your data will be permanently deleted.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel'),
+            child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: NeetTokens.error),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: NeetTokens.error,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () async {
               Navigator.pop(ctx);
               try {

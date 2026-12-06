@@ -141,7 +141,7 @@ export default function DiagnosticResultsLock() {
 
 
             {/* The Lock Screen & Blur (Dynamically clears on unlock state!) */}
-            <div style={{ position: 'relative', width: '100%', maxWidth: 800, overflow: 'hidden', border: '1px solid var(--border)', transition: 'all 0.5s ease' }}>
+            <div style={{ position: 'relative', width: '100%', maxWidth: 800, minHeight: unlocked ? 'auto' : 500, overflow: 'hidden', border: '1px solid var(--border)', transition: 'all 0.5s ease' }}>
                 {/* Fake Blurred Dashboard content to trigger FOMO */}
                 <Card style={{ padding: 40, filter: unlocked ? 'none' : 'blur(12px)', opacity: unlocked ? 1 : 0.5, pointerEvents: unlocked ? 'auto' : 'none', userSelect: unlocked ? 'auto' : 'none', transition: 'all 0.5s ease', border: 'none', }}>
                     <div className="grid grid-2" style={{ marginBottom: 30 }}>

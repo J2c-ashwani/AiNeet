@@ -13,14 +13,19 @@ export default function MistakesClient() {
     const { user } = useAuth();
     const [mistakes, setMistakes] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
     const [exporting, setExporting] = useState(false);
     const [showLockModal, setShowLockModal] = useState(false);
 
     useEffect(() => {
-        fetch('/api/performance').then(r => r.json()).then(data => {
-            setMistakes(data.weakAreas || []);
-            setLoading(false);
-        }).catch(() => setLoading(false));
+        fetch('/api/performance')
+            .then(async r => {
+                const data = await r.json();
+                if (!r.ok) throw new Error(data.error || 'Failed to load mistake areas');
+                setMistakes(data.weakAreas || []);
+            })
+            .catch(err => setLoadError(err.message || 'Unable to load mistakes'))
+            .finally(() => setLoading(false));
     }, []);
 
     const handleExportPDF = async () => {
@@ -63,7 +68,12 @@ export default function MistakesClient() {
                     )}
                 </div>
 
-                {mistakes.length > 0 ? (
+                {loadError ? (
+                    <div className="card" style={{ padding: 24, border: '1px solid rgba(239,68,68,0.3)', textAlign: 'center' }}>
+                        <p style={{ color: 'var(--danger)', marginBottom: 12 }}>{loadError}</p>
+                        <Button variant="primary" onClick={() => window.location.reload()}>Retry</Button>
+                    </div>
+                ) : mistakes.length > 0 ? (
                     <div className="flex flex-col gap-4 stagger">
                         {mistakes.map((m, i) => (
                             <div key={i} className="card" style={{ borderLeft: `3px solid ${m.accuracy < 30 ? 'var(--danger)' : 'var(--warning)'}` }}>
@@ -89,8 +99,8 @@ export default function MistakesClient() {
 
             {/* Referral Lock Modal for PDF Export */}
             {showLockModal && (
-                <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-                    <div style={{ border: '1px solid var(--border-color)', padding: 40, maxWidth: 500, width: '100%', textAlign: 'center', position: 'relative' }}>
+                <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 'var(--z-modal)', background: 'rgba(8,12,24,0.84)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+                    <div style={{ background: 'var(--bg-secondary)', borderRadius: 'var(--radius-xl)', border: '1px solid var(--border-color)', padding: 40, maxWidth: 500, width: '100%', textAlign: 'center', position: 'relative', boxShadow: 'var(--shadow-lg)' }}>
                         <Button onClick={() => setShowLockModal(false)} style={{ position: 'absolute', top: 16, right: 16, border: 'none', cursor: 'pointer' }}>×</Button>
                         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
                             <div style={{ width: 64, height: 64, border: '1.5px solid rgba(124,77,255,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

@@ -28,7 +28,7 @@ import {
     GraduationCap, Microscope, Atom, Dna,
     CalendarDays, TimerReset, Wifi, WifiOff,
     ScanLine, Camera, FileText, Image,
-    HeartPulse, Sparkles, Medal, Crown,
+    HeartPulse, Sparkles, Medal, Crown, Smile,
 } from 'lucide-react';
 
 const ICON_MAP = {
@@ -49,7 +49,7 @@ const ICON_MAP = {
     // Analytics
     BarChart2, PieChart, Activity, Layers,
     // Gamification
-    Star, Flame, Award, Shield, Medal, Crown, Sparkles, HeartPulse,
+    Star, Flame, Award, Shield, Medal, Crown, Sparkles, HeartPulse, Smile,
     // Auth / Security
     Lock, Eye, EyeOff,
     // Utility

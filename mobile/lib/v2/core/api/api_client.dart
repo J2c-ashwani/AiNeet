@@ -74,14 +74,16 @@ class NeetApiClient {
           if (error.response?.statusCode == 401) {
             final path = error.requestOptions.path;
             final errCode = error.response?.data is Map ? error.response?.data['code'] : null;
-            // Never intercept auth endpoints or explicit App Check failures
-            if (path.contains('/api/auth/') || errCode == 'APP_CHECK_MISSING' || errCode == 'APP_CHECK_INVALID') {
+            final alreadyRetried = error.requestOptions.extra['_authRetried'] == true;
+            // Never intercept auth endpoints, already-retried requests, or explicit App Check failures
+            if (alreadyRetried || path.contains('/api/auth/') || errCode == 'APP_CHECK_MISSING' || errCode == 'APP_CHECK_INVALID') {
               return handler.next(error);
             }
 
             try {
               final newToken = await _refreshTokenCoalesced();
               if (newToken != null && newToken.isNotEmpty) {
+                error.requestOptions.extra['_authRetried'] = true;
                 error.requestOptions.headers['Authorization'] = 'Bearer $newToken';
                 final retryResponse = await dio.fetch(error.requestOptions);
                 return handler.resolve(retryResponse);
@@ -111,9 +113,11 @@ class NeetApiClient {
           final isServerError = (error.response?.statusCode ?? 0) >= 500;
 
           final retryCount = error.requestOptions.extra['retry_count'] as int? ?? 0;
+          final method = error.requestOptions.method.toUpperCase();
+          final isIdempotent = method == 'GET' || error.requestOptions.extra['idempotent'] == true;
           // Fast-fail offline/connectionError (1 quick retry at 300ms) so UI never stalls 7+ seconds offline;
-          // allow up to 2 retries on transient 5xx server hiccups.
-          final maxRetries = isNetworkError ? 1 : 2;
+          // only retry idempotent requests on transient timeouts/5xx to prevent double mutations.
+          final maxRetries = !isIdempotent ? 0 : (isNetworkError ? 1 : 2);
 
           if ((isNetworkError || isServerError) && retryCount < maxRetries) {
             error.requestOptions.extra['retry_count'] = retryCount + 1;
@@ -405,9 +409,21 @@ class NeetApiClient {
       final payload = <String, dynamic>{
         'questionCount': questionCount ?? 20,
       };
-      if (subjects != null && subjects.isNotEmpty) payload['subjects'] = subjects;
+      if (subjects != null && subjects.isNotEmpty) {
+        payload['subjects'] = subjects;
+      } else if (subject != null) {
+        payload['subjects'] = [subject];
+      } else if (subjectId != null) {
+        payload['subjects'] = [subjectId];
+      }
       if (chapters != null && chapters.isNotEmpty) payload['chapters'] = chapters;
-      if (topics != null && topics.isNotEmpty) payload['topics'] = topics;
+      if (topics != null && topics.isNotEmpty) {
+        payload['topics'] = topics;
+      } else if (topic != null) {
+        payload['topics'] = [topic];
+      } else if (topicId != null) {
+        payload['topics'] = [topicId];
+      }
       return await dio.post('/api/tests/pyq', data: payload);
     }
 
@@ -505,11 +521,15 @@ class NeetApiClient {
     required String mimeType,
     required String testId,
   }) async {
-    return await dio.post('/api/omr/scan', data: {
-      'imageBase64': imageBase64,
-      'mimeType': mimeType,
-      'testId': testId,
-    });
+    return await dio.post(
+      '/api/omr/scan',
+      data: {
+        'imageBase64': imageBase64,
+        'mimeType': mimeType,
+        'testId': testId,
+      },
+      options: Options(receiveTimeout: const Duration(seconds: 60)),
+    );
   }
 
   Future<Response> gradeOmr({

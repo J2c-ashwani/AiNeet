@@ -1105,7 +1105,8 @@ class _NativeBattlegroundScreenState extends State<NativeBattlegroundScreen> {
                   final row = entry.value;
                   final name = row['name']?.toString() ?? 'NEET Aspirant';
                   final xp = '${row['xp'] ?? 0} XP';
-                  final level = row['level'] ?? 1;
+                  final rawLevel = row['level'];
+                  final level = rawLevel is Map ? (rawLevel['level'] ?? 1) : (rawLevel ?? 1);
                   final streak = '🔥 ${row['streak'] ?? 0}d • Lvl $level';
                   return _buildRankerRow(rank, name, xp, streak);
                 }),

@@ -127,8 +127,8 @@ class _NeetV2AppState extends State<NeetV2App> with WidgetsBindingObserver {
       final res = await NeetApiClient().getSubscriptionStatus();
       if (res.statusCode == 200 && res.data is Map) {
         final data = Map<String, dynamic>.from(res.data as Map);
-        final tier = (data['subscriptionTier'] ?? data['tier'] ?? data['plan'] ?? 'free').toString().toLowerCase();
-        final isActive = data['isActive'] == true || tier == 'pro' || tier == 'premium';
+        final tier = (data['current_plan'] ?? data['subscriptionTier'] ?? data['tier'] ?? data['plan'] ?? 'free').toString().toLowerCase();
+        final isActive = data['is_premium'] == true || data['isActive'] == true || tier == 'pro' || tier == 'premium';
         AdService().setPremiumUser(isActive && (tier == 'pro' || tier == 'premium'));
       }
     } catch (_) {}
@@ -162,6 +162,16 @@ class _NeetV2AppState extends State<NeetV2App> with WidgetsBindingObserver {
           seedColor: NeetTokens.accentPrimary,
           brightness: Brightness.dark,
         ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            foregroundColor: Colors.white,
+          ),
+        ),
+        snackBarTheme: const SnackBarThemeData(
+          backgroundColor: NeetTokens.bgCard,
+          contentTextStyle: TextStyle(color: NeetTokens.textPrimary, fontWeight: FontWeight.w600),
+          behavior: SnackBarBehavior.floating,
+        ),
         useMaterial3: true,
       ),
       home: _isCheckingSession
@@ -172,6 +182,7 @@ class _NeetV2AppState extends State<NeetV2App> with WidgetsBindingObserver {
                     onLoginSuccess: () {
                       setState(() => _isLoggedIn = true);
                       _syncFcmToken();
+                      _syncSubscriptionAndAds();
                     },
                     onNavigateToRegister: () {
                       Navigator.push(
@@ -183,6 +194,7 @@ class _NeetV2AppState extends State<NeetV2App> with WidgetsBindingObserver {
                               Navigator.pop(registerCtx);
                               setState(() => _isLoggedIn = true);
                               _syncFcmToken();
+                              _syncSubscriptionAndAds();
                             },
                           ),
                         ),
@@ -206,11 +218,12 @@ class _NeetV2AppState extends State<NeetV2App> with WidgetsBindingObserver {
                                         MaterialPageRoute(
                                           builder: (newPwCtx) => NativeNewPasswordScreen(
                                             onPasswordReset: () {
+                                              final messenger = ScaffoldMessenger.of(newPwCtx);
                                               Navigator.of(newPwCtx).popUntil((route) => route.isFirst);
-                                              ScaffoldMessenger.of(newPwCtx).showSnackBar(
+                                              messenger.showSnackBar(
                                                 const SnackBar(
-                                                  content: Text('Password reset successful! Please sign in.'),
-                                                  backgroundColor: Colors.green,
+                                                  content: Text('Password reset successful! Please sign in.', style: TextStyle(color: Colors.white)),
+                                                  backgroundColor: Color(0xFF059669),
                                                 ),
                                               );
                                             },
@@ -293,11 +306,15 @@ class _NeetV2AppState extends State<NeetV2App> with WidgetsBindingObserver {
                                   onLogout: () async {
                                     await SecureStorageService.clearSession();
                                     await OfflineCacheService.clearAll();
+                                    AdService().setPremiumUser(false);
                                     if (profileCtx.mounted) {
-                                      Navigator.pop(profileCtx);
+                                      Navigator.of(profileCtx).popUntil((route) => route.isFirst);
                                     }
                                     if (mounted) {
-                                      setState(() => _isLoggedIn = false);
+                                      setState(() {
+                                        _isLoggedIn = false;
+                                        _currentTab = 0;
+                                      });
                                     }
                                   },
                                   onOpenAnalytics: () {

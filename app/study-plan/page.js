@@ -7,7 +7,7 @@ import { fetcher } from '@/lib/swr';
 
 export default function StudyPlanPage() {
     const router = useRouter();
-    const { data, isLoading: loading } = useSWR('/api/study-plan', fetcher, {
+    const { data, error, isLoading: loading } = useSWR('/api/study-plan', fetcher, {
         revalidateOnFocus: true
     });
     const plan = data?.plan;
@@ -27,6 +27,13 @@ export default function StudyPlanPage() {
                     <h1 className="page-title"><Icon name="CalendarDays" /> AI Study Plan</h1>
                     <p className="page-subtitle">Your personalized study schedule for {plan?.date || 'today'}</p>
                 </div>
+
+                {/* Error State */}
+                {error && (
+                    <div className="card space_mb_6" style={{ border: '1px solid rgba(239,68,68,0.3)', color: 'var(--danger)' }}>
+                        Unable to load your study plan right now. Please sign in or try refreshing.
+                    </div>
+                )}
 
                 {/* Study Hours */}
                 <div className="card space_mb_6">
@@ -62,7 +69,7 @@ export default function StudyPlanPage() {
                         <h3 className="space_mb_4"><Icon name="Star" size={16} /> AI Recommendations</h3>
                         <div className="flex flex-col gap-2">
                             {plan.recommendations.map((rec, i) => (
-                                <div key={i} style={{ padding: '10px 14px', }}>
+                                <div key={i} style={{ padding: '10px 14px', background: 'var(--bg-glass)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)' }}>
                                     {rec}
                                 </div>
                             ))}
@@ -70,7 +77,7 @@ export default function StudyPlanPage() {
                     </div>
                 )}
 
-                <div className="flex gap-3 space_mt_6">
+                <div className="flex flex-wrap gap-3 space_mt_6">
                     <a href="/test/configure" className="btn btn-primary"><Icon name="FileText" /> Start Practice Test</a>
                     <a href="/doubts" className="btn btn-secondary"><Icon name="Cpu" /> Ask a Doubt</a>
                 </div>

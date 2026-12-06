@@ -16,15 +16,15 @@
 
   /* ── Colors: Text ───────────────────────────────────────── */
   --text-primary:      #ffffff;
-  --text-secondary:    #b6bfd6;
-  --text-muted:        #7d879c;
-  --text-disabled:     #4a5268;
+  --text-secondary:    #cbd5e1;
+  --text-muted:        #94a3b8;
+  --text-disabled:     #64748b;
 
   /* ── Colors: Accent ─────────────────────────────────────── */
-  --accent-primary:    #7c4dff;
-  --accent-secondary:  #9b6dff;
-  --accent-glow:       rgba(124, 77, 255, 0.25);
-  --accent-gradient:   linear-gradient(135deg, #7c4dff 0%, #b45dff 100%);
+  --accent-primary:    #818cf8;
+  --accent-secondary:  #a5b4fc;
+  --accent-glow:       rgba(99, 102, 241, 0.25);
+  --accent-gradient:   linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
 
   /* ── Colors: Semantic ───────────────────────────────────── */
   --success:           #22c55e;

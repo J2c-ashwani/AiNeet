@@ -3,25 +3,28 @@ import { Icon } from '@/components/ui/Icon';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, Button, Badge } from '@/components/ui';
+import MathRenderer from '@/components/MathRenderer';
 
 export default function RevisionPageContent() {
     const [reviews, setReviews] = useState([]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [showAnswer, setShowAnswer] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
     const router = useRouter();
 
     useEffect(() => {
         fetch('/api/revision/due')
-            .then(res => res.json())
-            .then(data => {
+            .then(async (res) => {
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Failed to load revision cards');
                 setReviews(data.reviews || []);
-                setLoading(false);
             })
             .catch(err => {
                 console.error(err);
-                setLoading(false);
-            });
+                setLoadError(err.message || 'Unable to load due cards');
+            })
+            .finally(() => setLoading(false));
     }, []);
 
     const handleRate = async (quality) => {
@@ -51,6 +54,20 @@ export default function RevisionPageContent() {
 
     if (loading) return <div style={{ padding: 32, textAlign: 'center', }}>Loading your mission...</div>;
 
+    if (loadError) {
+        return (
+            <div className="page" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+                <Card style={{ textAlign: 'center', padding: 32, maxWidth: 450, width: '100%' }}>
+                    <h2 style={{ fontWeight: 800, marginBottom: 12 }}>Could not load revisions</h2>
+                    <p style={{ marginBottom: 20, color: 'var(--text-secondary)' }}>{loadError}</p>
+                    <Button variant="primary" onClick={() => window.location.reload()} style={{ width: '100%' }}>
+                        Retry
+                    </Button>
+                </Card>
+            </div>
+        );
+    }
+
     if (reviews.length === 0) {
         return (
             <div className="page" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -58,7 +75,7 @@ export default function RevisionPageContent() {
                     <Card style={{ textAlign: 'center', padding: 32, maxWidth: 450, width: '100%' }}>
                         <div style={{ marginBottom: 16 }}><Icon name="Star" size={16} /></div>
                         <h2 style={{ fontWeight: 800, marginBottom: 8, }}>All caught up!</h2>
-                        <p style={{ marginBottom: 0, }}>You have no pending revisions for today.</p>
+                        <p style={{ marginBottom: 20, color: 'var(--text-secondary)' }}>You have no pending revisions for today.</p>
                         <Button variant="primary" onClick={() => window.location.href = '/'} style={{ width: '100%' }}>
                             Back to Dashboard
                         </Button>
@@ -69,26 +86,37 @@ export default function RevisionPageContent() {
     }
 
     const currentCard = reviews[currentIndex];
+    const correctKey = String(currentCard.correct_option || currentCard.questions?.correct_option || '').trim().toUpperCase();
+    const explanation = currentCard.explanation || currentCard.questions?.explanation || '';
+    const optMap = {
+        A: currentCard.option_a || currentCard.questions?.option_a,
+        B: currentCard.option_b || currentCard.questions?.option_b,
+        C: currentCard.option_c || currentCard.questions?.option_c,
+        D: currentCard.option_d || currentCard.questions?.option_d,
+    };
+    const correctText = correctKey ? optMap[correctKey] : '';
 
     return (
         <div className="page" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', }}>
             
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
                 <div style={{ width: '100%', maxWidth: 650 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 0, }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                         <span style={{ fontWeight: 600 }}>Card {currentIndex + 1} / {reviews.length}</span>
                         <Badge variant="primary">{currentCard.subject_name}</Badge>
                     </div>
 
                     <Card style={{ padding: 32, minHeight: 300, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', boxShadow: 'var(--shadow-lg)' }}>
-                        <h3 style={{ fontWeight: 500, marginBottom: 0, lineHeight: 1.6 }}>{currentCard.text}</h3>
+                        <h3 style={{ fontWeight: 500, marginBottom: 20, lineHeight: 1.6, width: '100%' }}>
+                            <MathRenderer>{currentCard.text}</MathRenderer>
+                        </h3>
 
                         {!showAnswer && (
                             <Button
                                 variant="primary"
                                 size="lg"
                                 onClick={() => setShowAnswer(true)}
-                                style={{ marginTop: 0, }}
+                                style={{ marginTop: 8 }}
                             >
                                 Show Answer
                             </Button>
@@ -96,11 +124,17 @@ export default function RevisionPageContent() {
 
                         {showAnswer && (
                             <div className="animate-fade-in" style={{ width: '100%' }}>
-                                <div style={{ padding: 16, border: '1px solid var(--success)', marginBottom: 32, textAlign: 'left', width: '100%' }}>
+                                <div style={{ padding: 16, borderRadius: 'var(--radius-md)', border: '1px solid var(--success)', background: 'rgba(16,185,129,0.08)', marginBottom: 24, textAlign: 'left', width: '100%' }}>
                                     <p style={{ fontWeight: 700, marginBottom: 8 }}>Correct Answer:</p>
-                                    <p style={{ marginBottom: currentCard.explanation ? '8px' : 0 }}>Option {currentCard.correct_option}</p>
-                                    {currentCard.explanation && (
-                                        <p style={{ marginTop: 0, borderTop: '1px solid var(--border)', paddingTop: 16, }}>{currentCard.explanation}</p>
+                                    <p style={{ marginBottom: explanation ? 12 : 0 }}>
+                                        {correctKey ? `Option ${correctKey}` : 'Answer unavailable'}
+                                        {correctText ? ' — ' : ''}
+                                        {correctText ? <MathRenderer>{correctText}</MathRenderer> : null}
+                                    </p>
+                                    {explanation && (
+                                        <div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 12, lineHeight: 1.6 }}>
+                                            <MathRenderer>{explanation}</MathRenderer>
+                                        </div>
                                     )}
                                 </div>
 

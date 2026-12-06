@@ -19,14 +19,14 @@ export default function AnalyticsPage() {
         if (!user) { window.location.href = '/login'; }
     }, [user, authLoading]);
 
-    const { data, error, isLoading: isSwrLoading } = useSWR(
+    const { data, error, isLoading: isSwrLoading, mutate } = useSWR(
         !authLoading && user ? '/api/performance' : null,
         fetcher,
         { revalidateOnFocus: true }
     );
 
     useEffect(() => {
-        if (error) {
+        if (error && (error.status === 401 || error.status === 403)) {
             window.location.href = '/login';
         }
     }, [error]);
@@ -36,6 +36,16 @@ export default function AnalyticsPage() {
     if (loading) return (
         <div style={{ minHeight: '100vh' }}>
             <AnalyticsSkeleton />
+        </div>
+    );
+
+    if (error) return (
+        <div className="page" style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Card style={{ maxWidth: 440, width: '100%', padding: 32, textAlign: 'center' }}>
+                <h2 style={{ fontWeight: 800, marginBottom: 8 }}>Analytics Unavailable</h2>
+                <p style={{ color: 'var(--text-secondary)', marginBottom: 20 }}>We hit a temporary issue fetching your performance metrics.</p>
+                <Button variant="primary" onClick={() => mutate()}>Retry</Button>
+            </Card>
         </div>
     );
 
@@ -179,7 +189,7 @@ export default function AnalyticsPage() {
                 <Card style={{ position: 'relative', overflow: 'hidden', marginBottom: 24 }}>
                     <h2 className="analytics-section-title"><Icon name="Trophy" /> Rank Prediction</h2>
 
-                    {(user?.referrals_count || 0) < 1 && (
+                    {!(user?.is_premium || user?.subscription_tier === 'pro' || user?.subscription_tier === 'premium' || (user?.referrals_count || 0) >= 1) && (
                         <div className="analytics-lock-overlay">
                             <div className="analytics-lock-icon"><Icon name="Lock" /></div>
                             <h3 className="analytics-lock-title">Premium Analytics Locked</h3>

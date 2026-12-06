@@ -51,6 +51,7 @@ export default function TestPage({ params }) {
     const [recoveryState, setRecoveryState] = useState('checking'); // checking | prompt | none
     const [startedAt, setStartedAt] = useState(null);
     const [showRecoveryBanner, setShowRecoveryBanner] = useState(false);
+    const [expiredError, setExpiredError] = useState('');
     const saveInFlightRef = useRef(false);
 
     // ─── P0-1: Persist full session to IDB ───
@@ -328,10 +329,15 @@ export default function TestPage({ params }) {
             if ((res.status === 400 || res.status === 409) && (data.code === 'TEST_ALREADY_SUBMITTED' || data.error === 'Test already submitted')) {
                 return { alreadySubmitted: true };
             }
+            if (res.status === 403 || res.status === 404) {
+                const terminalErr = new Error(data.error || 'Submission rejected');
+                terminalErr.terminal = true;
+                throw terminalErr;
+            }
             if (!res.ok) throw new Error(data.error || 'Network Drop');
             return data;
         },
-        retry: 2, // Auto-retry sensitive submissions before offline fallback
+        retry: (failureCount, err) => !err?.terminal && failureCount < 2,
         onSuccess: async (data, variables) => {
             if (data.alreadySubmitted) {
                 await TestSessionStore.clearSession(testId);
@@ -341,13 +347,20 @@ export default function TestPage({ params }) {
                 return;
             }
 
-            sessionStorage.setItem('testResults', JSON.stringify(data));
+            sessionStorage.setItem('testResults', JSON.stringify({ ...data, testId }));
             sessionStorage.removeItem('currentTest');
             await TestSessionStore.clearSession(testId);
             await OfflineStorage.removeItem(`draft_${testId}`);
             window.location.href = `/test/${testId}/results`;
         },
         onError: async (err, variables) => {
+            if (err?.terminal) {
+                await TestSessionStore.clearSession(testId);
+                await OfflineStorage.removeItem(`draft_${testId}`);
+                sessionStorage.removeItem('currentTest');
+                setExpiredError(err.message || 'This test session has expired.');
+                return;
+            }
             console.error('Submission Failed:', err);
             setOfflineSyncPending(true);
             const queued = await OfflineQueue.enqueue(testId, variables);
@@ -441,6 +454,16 @@ export default function TestPage({ params }) {
         <div style={{ minHeight: '100vh' }}>
             <RecoveryBanner show={showRecoveryBanner} />
             
+            {/* Expired / Terminal Error Banner */}
+            {expiredError && (
+                <div style={{ padding: '12px 24px', background: 'rgba(239,68,68,0.12)', borderBottom: '1px solid rgba(239,68,68,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+                    <p style={{ fontWeight: 600, margin: 0, color: 'var(--danger)' }}><Icon name="AlertCircle" /> {expiredError}</p>
+                    <Button onClick={() => { window.location.href = '/test/configure'; }} variant="primary" size="sm">
+                        Start New Test
+                    </Button>
+                </div>
+            )}
+
             {/* Network Fallback Recovery Banner */}
             {offlineSyncPending && (
                 <div style={{ padding: '12px 24px', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative', boxShadow: 'var(--shadow-xl)' }}>
@@ -473,9 +496,9 @@ export default function TestPage({ params }) {
                 </div>
             </div>
 
-            <div style={{ display: 'flex', maxWidth: 1200, margin: '0 auto', padding: 24 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, maxWidth: 1200, margin: '0 auto', padding: '16px 16px' }}>
                 {/* Main Question Area */}
-                <div style={{ flex: 1, paddingRight: showNav ? 24 : 0 }}>
+                <div style={{ flex: '1 1 300px', minWidth: 0 }}>
                     <Card className="animate-fade-in" key={currentQ}>
                         {/* Question */}
                         <div className="question-text">
@@ -545,7 +568,7 @@ export default function TestPage({ params }) {
 
                 {/* Question Navigator Panel */}
                 {showNav && (
-                    <Card className="animate-slide-in" style={{ width: 280, flexShrink: 0, alignSelf: 'flex-start', position: 'sticky', top: 140 }}>
+                    <Card className="animate-slide-in" style={{ width: '100%', maxWidth: 300, flex: '1 1 260px', alignSelf: 'flex-start', position: 'sticky', top: 140 }}>
                         <h4 style={{ marginBottom: 16, fontWeight: 800 }}>Question Navigator</h4>
                         <div className="question-nav">
                             {testData.questions.map((_, idx) => (

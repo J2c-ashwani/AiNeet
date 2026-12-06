@@ -33,18 +33,47 @@ export default function ConfigureClient() {
     const [lockMessage, setLockMessage] = useState('');
 
     useEffect(() => {
-        fetch('/api/syllabus').then(r => r.json()).then(data => {
-            setSyllabus(data.subjects || []);
-            setLoading(false);
-        });
+        fetch('/api/syllabus')
+            .then(async r => {
+                const data = await r.json();
+                if (!r.ok) throw new Error(data.error || 'Failed to load syllabus');
+                const subjects = data.subjects || [];
+                setSyllabus(subjects);
+
+                const topicParam = searchParams.get('topic')?.trim().toLowerCase();
+                if (topicParam && subjects.length > 0) {
+                    for (const subj of subjects) {
+                        for (const ch of subj.chapters || []) {
+                            const matchedTopic = (ch.topics || []).find(
+                                t => t.name?.trim().toLowerCase() === topicParam || t.name?.toLowerCase().includes(topicParam)
+                            );
+                            if (matchedTopic) {
+                                setSelectedSubjects([subj.id]);
+                                setSelectedChapters([ch.id]);
+                                setSelectedTopics([matchedTopic.id]);
+                                break;
+                            }
+                            if (ch.name?.trim().toLowerCase() === topicParam) {
+                                setSelectedSubjects([subj.id]);
+                                setSelectedChapters([ch.id]);
+                                break;
+                            }
+                        }
+                    }
+                }
+            })
+            .catch(err => {
+                setError(err.message || 'Unable to load syllabus right now. Please refresh.');
+            })
+            .finally(() => setLoading(false));
         // Fetch available PYQ years
         fetch('/api/pyq/years').then(r => r.json()).then(data => {
             if (data.years && data.years.length > 0) {
                 setAvailableYears(data.years);
                 setSelectedYear(data.years[0]);
             }
-        });
-    }, [router]);
+        }).catch(() => {});
+    }, [searchParams]);
 
     const toggleSubject = (id) => {
         setSelectedSubjects(prev =>
@@ -298,9 +327,10 @@ export default function ConfigureClient() {
                                                                     className={`pill ${selectedTopics.includes(t.id) ? 'active' : ''}`}
                                                                     style={{
                                                                         padding: '6px 12px', cursor: 'pointer',
-                                                                        background: selectedTopics.includes(t.id) ? subject.color : 'var(--bg-glass)',
-                                                                        color: selectedTopics.includes(t.id) ? 'var(--text-primary)' : 'var(--text-secondary)',
-                                                                        border: `1px solid ${selectedTopics.includes(t.id) ? subject.color : 'var(--border)'}`
+                                                                        background: selectedTopics.includes(t.id) ? `${subject.color}28` : 'var(--bg-glass)',
+                                                                        color: 'var(--text-primary)',
+                                                                        border: `1.5px solid ${selectedTopics.includes(t.id) ? subject.color : 'var(--border)'}`,
+                                                                        fontWeight: selectedTopics.includes(t.id) ? 700 : 500,
                                                                     }}
                                                                 >
                                                                     {t.name}

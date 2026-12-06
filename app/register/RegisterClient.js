@@ -31,7 +31,7 @@ function RegistrationFormStep({ refCode, challengeId }) {
             return data;
         },
         onSuccess: () => {
-            router.push(challengeId ? `/challenge/${challengeId}` : '/welcome');
+            window.location.href = challengeId ? `/challenge/${challengeId}` : '/welcome';
         },
         onError: (error) => {
             methods.setError('root.serverError', { type: 'server', message: error.message });

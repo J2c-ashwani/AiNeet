@@ -14,7 +14,13 @@ export async function GET(request) {
             .eq('user_id', decoded.id)
             .order('earned_at', { ascending: false });
 
-        return NextResponse.json({ badges: badges || [] });
+        const normalizedBadges = (badges || []).map((b) => ({
+            ...b,
+            achievement_id: b.achievement_id || b.badge_type || 'trophy',
+            name: b.name || b.badge_name || b.badge_type || 'Achievement',
+        }));
+
+        return NextResponse.json({ badges: normalizedBadges });
     } catch (error) {
         console.error('Achievements error:', error);
         return NextResponse.json({ error: 'Failed to fetch achievements. Please try again in a moment.' }, { status: 500 });

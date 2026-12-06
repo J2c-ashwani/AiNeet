@@ -234,7 +234,7 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
         difficulty: (_testType != 'pyq' && _testType != 'yearly_pyq' && _difficulty != 'all') ? _difficulty : null,
         questionCount: count,
         year: _testType == 'yearly_pyq' ? _selectedYear : null,
-        topic: widget.initialTopic,
+        topic: _testType == 'mock' ? null : widget.initialTopic,
         allowAiFill: _allowAiFill,
       );
 
@@ -244,7 +244,9 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
         setState(() => _isGenerating = false);
         NeetTokens.hapticSuccess();
 
-        final testData = Map<String, dynamic>.from(res.data as Map);
+        final testData = res.data is Map
+            ? Map<String, dynamic>.from(res.data as Map)
+            : <String, dynamic>{};
         final title = _getTestTitle();
 
         final sf = testData['shortfall'];
@@ -295,7 +297,8 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
       setState(() {
         _isGenerating = false;
         final status = dioErr.response?.statusCode;
-        final serverMsg = dioErr.response?.data?['error']?.toString();
+        final errData = dioErr.response?.data;
+        final serverMsg = errData is Map ? errData['error']?.toString() : null;
 
         if (status == 401) {
           _errorMessage = 'Session expired or not logged in. Please sign in to generate tests.';
@@ -556,11 +559,14 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
                           children: [
                             const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 24),
                             const SizedBox(width: 8),
-                            Text(
-                              (_testType == 'mock' || _testType == 'yearly_pyq')
-                                  ? 'Start Full Mock (180 Qs • 720 Marks) →'
-                                  : 'Start Test ($_questionCount Qs • ${_totalMarksFor(_questionCount)} Marks) →',
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+                            Flexible(
+                              child: Text(
+                                (_testType == 'mock' || _testType == 'yearly_pyq')
+                                    ? 'Start Full Mock (180 Qs • 720 Marks) →'
+                                    : 'Start Test ($_questionCount Qs • ${_totalMarksFor(_questionCount)} Marks) →',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+                              ),
                             ),
                           ],
                         ),
@@ -720,16 +726,21 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'CUSTOM TOPIC & CHAPTER SELECTION',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: NeetTokens.textMuted,
-                letterSpacing: 1.1,
+            const Expanded(
+              child: Text(
+                'CUSTOM TOPIC & CHAPTER SELECTION',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: NeetTokens.textMuted,
+                  letterSpacing: 1.1,
+                ),
               ),
             ),
-            if (_selectedTopicIds.isNotEmpty)
+            if (_selectedTopicIds.isNotEmpty) ...[
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -742,6 +753,7 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: NeetTokens.accentPrimary),
                 ),
               ),
+            ],
           ],
         ),
         const SizedBox(height: 8),

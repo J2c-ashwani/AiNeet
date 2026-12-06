@@ -208,7 +208,7 @@ function CoachingHome({ user, stats, statsLoading }) {
                         width: 44,
                         height: 44,
                         borderRadius: 12,
-                        background: 'var(--primary)',
+                        background: 'var(--primary-dark)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
