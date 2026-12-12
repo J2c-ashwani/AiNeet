@@ -3,6 +3,7 @@ import { getDb } from '@/lib/core/db';
 import { createSupabaseServerClient } from '@/utils/supabase/server';
 import { getLevelFromXP } from '@/lib/scoring';
 import { rateLimit } from '@/lib/rate-limit';
+import { ensurePublicUserProfile } from '@/lib/auth';
 
 export async function POST(request) {
     try {
@@ -18,9 +19,10 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
         }
 
-        // Rate Limiting (5 req/min per IP)
-        const ip = request.headers.get('x-forwarded-for') || 'unknown';
-        const limitPos = await rateLimit(`${ip}:login`, 5, 60000, 'closed');
+        // Rate Limiting (10 req/min per client IP)
+        const forwardedFor = request.headers.get('x-forwarded-for');
+        const ip = (forwardedFor ? forwardedFor.split(',')[0].trim() : '') || request.headers.get('x-real-ip') || 'unknown';
+        const limitPos = await rateLimit(`${ip}:login`, 10, 60000, 'closed');
         if (!limitPos.success) {
             return NextResponse.json({ error: 'Too many login attempts. Please try again later.' }, { status: 429 });
         }
@@ -45,7 +47,7 @@ export async function POST(request) {
                     .from('users')
                     .select('id')
                     .eq('email', cleanEmail)
-                    .single();
+                    .maybeSingle();
 
                 if (dbUser?.id) {
                     await supabaseAdmin.auth.admin.updateUserById(dbUser.id, { email_confirm: true });
@@ -70,11 +72,7 @@ export async function POST(request) {
 
         const authUserId = authData.user.id;
 
-        const { data: user } = await supabaseAdmin
-            .from('users')
-            .select('*')
-            .eq('id', authUserId)
-            .single();
+        const user = await ensurePublicUserProfile(supabaseAdmin, authData.user);
 
         // Log session for journey analytics
         if (tracking?.utmSource || tracking?.acquiredVia) {

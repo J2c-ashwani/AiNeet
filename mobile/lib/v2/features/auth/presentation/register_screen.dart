@@ -117,6 +117,7 @@ class _NativeRegisterScreenState extends State<NativeRegisterScreen> {
           msg = 'This email is already registered. Please tap "Sign in" below.';
         }
       }
+      if (!mounted) return;
       setState(() {
         _errorMessage = msg;
       });

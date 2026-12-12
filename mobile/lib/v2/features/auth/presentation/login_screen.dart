@@ -83,14 +83,18 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
             email: email,
           );
           NeetTokens.hapticSuccess();
+          if (!mounted) return;
           widget.onLoginSuccess();
         } else {
+          if (!mounted) return;
           setState(() => _errorMessage = 'Login succeeded but session token was missing.');
         }
       } else {
+        if (!mounted) return;
         setState(() => _errorMessage = res.data?['error']?.toString() ?? 'Sign in failed. Check your credentials.');
       }
     } catch (e) {
+      if (!mounted) return;
       String msg = 'Sign in failed. Check your credentials.';
       if (e is DioException) {
         if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout) {
