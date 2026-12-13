@@ -36,10 +36,12 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
   bool _allowAiFill = true;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  String _classFilter = 'all';
 
   List<dynamic> _syllabus = [];
   List<String> _availableYears = [];
-  String _selectedYear = '2024';
+  Map<String, Map<String, dynamic>> _yearDetailsMap = {};
+  String _selectedYear = '2023';
 
   bool _isLoadingSyllabus = true;
   bool _isGenerating = false;
@@ -81,8 +83,18 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
           }
           if (yearsRes.statusCode == 200 && yearsRes.data != null) {
             final years = (yearsRes.data['years'] as List<dynamic>?)?.map((y) => y.toString()).toList() ?? [];
+            final detailsList = yearsRes.data['yearDetails'] as List<dynamic>?;
+            final detailsMap = <String, Map<String, dynamic>>{};
+            if (detailsList != null) {
+              for (final d in detailsList) {
+                if (d is Map && d['year'] != null) {
+                  detailsMap[d['year'].toString()] = Map<String, dynamic>.from(d);
+                }
+              }
+            }
             if (years.isNotEmpty) {
               _availableYears = years;
+              _yearDetailsMap = detailsMap;
               _selectedYear = years.first;
             }
           }
@@ -93,7 +105,8 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
       if (mounted) {
         setState(() {
           if (_syllabus.isEmpty) _syllabus = kLiveSyllabusFallback;
-          _availableYears = ['2024', '2023', '2022', '2021', '2020', '2019', '2018', '2017'];
+          _availableYears = ['2023', '2022', '2021', '2020', '2019'];
+          _selectedYear = _availableYears.first;
           _isLoadingSyllabus = false;
         });
       }
@@ -231,7 +244,7 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
         subjects: _selectedSubjectIds.map((id) => id.toString()).toList(),
         chapters: _selectedChapterIds.isNotEmpty ? _selectedChapterIds.map((id) => id.toString()).toList() : null,
         topics: _selectedTopicIds.isNotEmpty ? _selectedTopicIds.map((id) => id.toString()).toList() : null,
-        difficulty: (_testType != 'pyq' && _testType != 'yearly_pyq' && _difficulty != 'all') ? _difficulty : null,
+        difficulty: (_testType != 'yearly_pyq' && _difficulty != 'all') ? _difficulty : null,
         questionCount: count,
         year: _testType == 'yearly_pyq' ? _selectedYear : null,
         topic: _testType == 'mock' ? null : widget.initialTopic,
@@ -466,10 +479,10 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
                 const SizedBox(height: 24),
               ],
 
-              // Section 5: Difficulty (if custom / ai_generated)
-              if (_testType == 'custom' || _testType == 'ai_generated') ...[
+              // Section 5: Difficulty (L1 Easy / L2 Medium / L3 Hard)
+              if (_testType == 'custom' || _testType == 'chapter' || _testType == 'ai_generated' || _testType == 'pyq') ...[
                 const Text(
-                  'DIFFICULTY LEVEL',
+                  'DIFFICULTY LEVEL (3-TIER CHAPTERWISE)',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -482,11 +495,11 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
                   children: [
                     Expanded(child: _buildDifficultyChip('All Levels', 'all')),
                     const SizedBox(width: 8),
-                    Expanded(child: _buildDifficultyChip('Easy', 'easy')),
+                    Expanded(child: _buildDifficultyChip('Easy', 'easy', subtitle: 'L1 NCERT')),
                     const SizedBox(width: 8),
-                    Expanded(child: _buildDifficultyChip('Medium', 'medium')),
+                    Expanded(child: _buildDifficultyChip('Medium', 'medium', subtitle: 'L2 NEET')),
                     const SizedBox(width: 8),
-                    Expanded(child: _buildDifficultyChip('Hard', 'hard')),
+                    Expanded(child: _buildDifficultyChip('Hard', 'hard', subtitle: 'L3 Rank')),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -588,11 +601,12 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
 
   Widget _buildTypeGrid() {
     final types = [
-      {'id': 'custom', 'name': 'Custom Test', 'desc': 'Select custom topics & Qs', 'icon': Icons.tune_rounded, 'color': NeetTokens.accentPrimary},
+      {'id': 'custom', 'name': 'Custom Test', 'desc': 'Deep subtopic mix', 'icon': Icons.tune_rounded, 'color': NeetTokens.accentPrimary},
+      {'id': 'chapter', 'name': 'Chapter 3-Level', 'desc': 'L1 / L2 / L3 tiers', 'icon': Icons.layers_outlined, 'color': NeetTokens.accentSecondary},
       {'id': 'adaptive', 'name': 'Adaptive Practice', 'desc': 'AI adjusts difficulty', 'icon': Icons.psychology_outlined, 'color': NeetTokens.accentSecondary},
       {'id': 'ai_generated', 'name': 'AI Generated', 'desc': 'Fresh novel questions', 'icon': Icons.bolt, 'color': NeetTokens.physicsColor},
       {'id': 'pyq', 'name': 'Chapter PYQ', 'desc': 'Past questions by topic', 'icon': Icons.auto_stories_outlined, 'color': NeetTokens.chemistryColor},
-      {'id': 'yearly_pyq', 'name': 'Year-wise PYQ', 'desc': 'Official exam papers', 'icon': Icons.calendar_today_outlined, 'color': NeetTokens.biologyColor},
+      {'id': 'yearly_pyq', 'name': 'Year-wise PYQ', 'desc': '5-Yr official mocks', 'icon': Icons.calendar_today_outlined, 'color': NeetTokens.biologyColor},
       {'id': 'mock', 'name': 'Full Mock Test', 'desc': '180 Qs • 720 Marks', 'icon': Icons.timer_outlined, 'color': NeetTokens.warning},
     ];
 
@@ -763,6 +777,40 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
               : 'Test will strictly generate questions from your ${_selectedTopicIds.length} chosen topics across ${_selectedChapterIds.length} chapters.',
           style: const TextStyle(fontSize: 12, color: NeetTokens.textSecondary, height: 1.3),
         ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            const Text('Class:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: NeetTokens.textMuted)),
+            const SizedBox(width: 8),
+            for (final opt in [
+              {'val': 'all', 'lbl': 'All'},
+              {'val': '11', 'lbl': 'Class 11'},
+              {'val': '12', 'lbl': 'Class 12'},
+            ]) ...[
+              InkWell(
+                onTap: () => setState(() => _classFilter = opt['val']!),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _classFilter == opt['val'] ? NeetTokens.accentPrimary.withValues(alpha: 0.2) : NeetTokens.bgSecondary,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _classFilter == opt['val'] ? NeetTokens.accentPrimary : NeetTokens.border),
+                  ),
+                  child: Text(
+                    opt['lbl']!,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: _classFilter == opt['val'] ? NeetTokens.accentPrimary : NeetTokens.textMuted,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
+          ],
+        ),
         const SizedBox(height: 12),
         TextField(
           controller: _searchController,
@@ -803,14 +851,17 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
           final sIcon = sub['icon']?.toString() ?? '📚';
           final allChapters = (sub['chapters'] as List<dynamic>?) ?? [];
           final q = _searchQuery.trim().toLowerCase();
-          final sChapters = q.isEmpty
-              ? allChapters
-              : allChapters.where((ch) {
-                  final chName = (ch['name'] ?? '').toString().toLowerCase();
-                  if (chName.contains(q)) return true;
-                  final chTopics = (ch['topics'] as List<dynamic>?) ?? [];
-                  return chTopics.any((t) => (t['name'] ?? '').toString().toLowerCase().contains(q));
-                }).toList();
+          final sChapters = allChapters.where((ch) {
+            if (_classFilter != 'all') {
+              final cl = ch['class_level']?.toString();
+              if (cl != null && cl != _classFilter) return false;
+            }
+            if (q.isEmpty) return true;
+            final chName = (ch['name'] ?? '').toString().toLowerCase();
+            if (chName.contains(q)) return true;
+            final chTopics = (ch['topics'] as List<dynamic>?) ?? [];
+            return chTopics.any((t) => (t['name'] ?? '').toString().toLowerCase().contains(q));
+          }).toList();
           if (q.isNotEmpty && sChapters.isEmpty) {
             return const SizedBox.shrink();
           }
@@ -943,7 +994,15 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
                                           ),
                                           if (chTopics.isNotEmpty)
                                             Text(
-                                              '$selTopicsInCh/${chTopics.length} topics',
+                                              () {
+                                                final qc = ch['question_counts'];
+                                                final cl = ch['class_level'];
+                                                final clTag = cl != null ? 'Cl $cl • ' : '';
+                                                if (qc is Map) {
+                                                  return '$clTag$selTopicsInCh/${chTopics.length} subtopics • L1:${qc['easy'] ?? 0} L2:${qc['medium'] ?? 0} L3:${qc['hard'] ?? 0}';
+                                                }
+                                                return '$clTag$selTopicsInCh/${chTopics.length} subtopics';
+                                              }(),
                                               style: const TextStyle(fontSize: 10, color: NeetTokens.textMuted),
                                             ),
                                         ],
@@ -980,6 +1039,7 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
                                     children: chTopics.map((top) {
                                       final topId = top['id'] as int;
                                       final topName = top['name']?.toString() ?? 'Topic';
+                                      final topQCount = (top['question_count'] as num?)?.toInt();
                                       final isTopSelected = _selectedTopicIds.contains(topId);
 
                                       return InkWell(
@@ -1004,7 +1064,7 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
                                               ],
                                               Flexible(
                                                 child: Text(
-                                                  topName,
+                                                  topQCount != null && topQCount > 0 ? '$topName ($topQCount)' : topName,
                                                   style: TextStyle(
                                                     fontSize: 11,
                                                     fontWeight: isTopSelected ? FontWeight.w700 : FontWeight.w500,
@@ -1035,7 +1095,7 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
     );
   }
 
-  Widget _buildDifficultyChip(String label, String value) {
+  Widget _buildDifficultyChip(String label, String value, {String? subtitle}) {
     final isSelected = _difficulty == value;
     return InkWell(
       onTap: () {
@@ -1044,7 +1104,7 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
       },
       borderRadius: BorderRadius.circular(NeetTokens.radiusSm),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         decoration: BoxDecoration(
           color: isSelected ? NeetTokens.accentPrimary.withValues(alpha: 0.2) : NeetTokens.bgSecondary,
           borderRadius: BorderRadius.circular(NeetTokens.radiusSm),
@@ -1054,13 +1114,26 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
           ),
         ),
         alignment: Alignment.center,
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-            color: isSelected ? NeetTokens.accentPrimary : NeetTokens.textSecondary,
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                color: isSelected ? NeetTokens.accentPrimary : NeetTokens.textSecondary,
+              ),
+            ),
+            if (subtitle != null)
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 9,
+                  color: isSelected ? NeetTokens.accentPrimary : NeetTokens.textMuted,
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -1072,6 +1145,8 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
       runSpacing: 8,
       children: _availableYears.map((year) {
         final isSelected = _selectedYear == year;
+        final details = _yearDetailsMap[year];
+        final totalQ = details != null ? (details['total'] as num?)?.toInt() : null;
         return InkWell(
           onTap: () {
             NeetTokens.hapticSelection();
@@ -1089,7 +1164,7 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
               ),
             ),
             child: Text(
-              'NEET $year',
+              totalQ != null && totalQ > 0 ? 'NEET $year • $totalQ Qs' : 'NEET $year',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,

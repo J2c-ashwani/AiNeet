@@ -16,7 +16,7 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
         }
 
-        const { subjects, chapters, chapter_name, topics, questionCount } = _body;
+        const { subjects, chapters, chapter_name, topics, questionCount, difficulty } = _body;
 
         // Input validation
         if (subjects && !validateArray(subjects, 20)) return NextResponse.json({ error: 'Invalid subjects (must be array, max 20)' }, { status: 400 });
@@ -76,7 +76,11 @@ export async function POST(request) {
             }
         }
 
-        let query = supabase.from('questions').select('*, subjects(name)').eq('is_pyq', 1);
+        let query = supabase.from('questions').select('*, subjects(name)').eq('is_pyq', 1).neq('verification_status', 'archived_missing_media');
+
+        if (difficulty && ['easy', 'medium', 'hard'].includes(String(difficulty).toLowerCase())) {
+            query = query.eq('difficulty', String(difficulty).toLowerCase());
+        }
 
         if (normalizedTopicIds.length > 0) {
             query = query.in('topic_id', normalizedTopicIds);

@@ -174,7 +174,7 @@ export async function POST(request) {
         }
 
         // Build Supabase Query
-        let queryBuilder = supabase.from('questions').select('*, subjects(name)');
+        let queryBuilder = supabase.from('questions').select('*, subjects(name)').neq('verification_status', 'archived_missing_media');
 
         // Hierarchy priority: topics -> chapters -> subjects
         if (normalizedTopicIds.length > 0 && canonicalType !== 'yearly_pyq') {
@@ -222,9 +222,9 @@ export async function POST(request) {
                 const phyTarget = Math.round(limit * 0.25);
                 const chemTarget = Math.max(1, limit - bioTarget - phyTarget);
                 const [phyRes, chemRes, bioRes] = await allOrThrow([
-                    supabase.from('questions').select('*, subjects(name)').eq('subject_id', 1).limit(550),
-                    supabase.from('questions').select('*, subjects(name)').eq('subject_id', 2).limit(750),
-                    supabase.from('questions').select('*, subjects(name)').eq('subject_id', 3).limit(1100),
+                    supabase.from('questions').select('*, subjects(name)').eq('subject_id', 1).neq('verification_status', 'archived_missing_media').limit(600),
+                    supabase.from('questions').select('*, subjects(name)').eq('subject_id', 2).neq('verification_status', 'archived_missing_media').limit(800),
+                    supabase.from('questions').select('*, subjects(name)').eq('subject_id', 3).neq('verification_status', 'archived_missing_media').limit(1200),
                 ]);
                 const pick = (rows, n) => (rows || []).sort(() => Math.random() - 0.5).slice(0, n);
                 const blueprintQs = [
@@ -253,26 +253,38 @@ export async function POST(request) {
             }
         }
 
-        // Scoped gap-filling ONLY (never silently pad partial-syllabus tests with unstudied chapters/subjects)
-        const hasScopedSelection = normalizedTopicIds.length > 0 || normalizedChapterIds.length > 0 || normalizedSubjectIds.length > 0;
+        // Scoped gap-filling ONLY (never silently pad partial-syllabus tests with unstudied chapters/subjects,
+        // and never mix other years into a year-specific official PYQ paper)
+        const hasScopedSelection = normalizedTopicIds.length > 0 || normalizedChapterIds.length > 0 || normalizedSubjectIds.length > 0 || canonicalType === 'yearly_pyq';
+        if (canonicalType === 'yearly_pyq' && questions.length > 0) {
+            // Balance 180-Q yearly PYQ mocks cleanly along NEET blueprint (45 Phy, 45 Chem, 90 Bio) when pool exceeds limit
+            const bySubj = { 1: [], 2: [], 3: [] };
+            for (const q of questions) {
+                (bySubj[q.subject_id] || bySubj[3]).push(q);
+            }
+            const pick = (arr, n) => arr.sort(() => 0.5 - Math.random()).slice(0, n);
+            const phyTarget = Math.min(bySubj[1].length, Math.round(limit * 0.25));
+            const chemTarget = Math.min(bySubj[2].length, Math.round(limit * 0.25));
+            const bioTarget = Math.min(bySubj[3].length, Math.max(1, limit - phyTarget - chemTarget));
+            const picked = [...pick(bySubj[1], phyTarget), ...pick(bySubj[2], chemTarget), ...pick(bySubj[3], bioTarget)];
+            if (picked.length < limit) {
+                const used = new Set(picked.map(q => q.id));
+                const rest = questions.filter(q => !used.has(q.id)).slice(0, limit - picked.length);
+                picked.push(...rest);
+            }
+            questions = picked.slice(0, limit);
+        }
         if (questions.length < limit) {
             const extraNeeded = limit - questions.length;
             const existingIds = questions.map(q => q.id);
 
             if (canonicalType === 'yearly_pyq') {
-                let gapQuery = supabase.from('questions').select('*, subjects(name)').eq('is_pyq', 1);
-                if (existingIds.length > 0) {
-                    gapQuery = gapQuery.not('id', 'in', `(${existingIds.join(',')})`);
-                }
-                const { data: gapData } = await gapQuery.limit(1000);
-                if (gapData) {
-                    const gapQuestions = gapData.sort(() => Math.random() - 0.5).slice(0, extraNeeded);
-                    questions.push(...gapQuestions);
-                }
+                // Authentic year-wise PYQ papers strictly return only that year's verified PYQs (no cross-year dilution)
+                console.log(`[yearly_pyq] Year ${year} returned ${questions.length}/${limit} verified questions without cross-year mixing.`);
             } else {
                 // Step 1: Relax only difficulty within the exact selected scope
                 if (effectiveDifficulty !== 'all') {
-                    let relaxedQuery = supabase.from('questions').select('*, subjects(name)');
+                    let relaxedQuery = supabase.from('questions').select('*, subjects(name)').neq('verification_status', 'archived_missing_media');
                     if (existingIds.length > 0) relaxedQuery = relaxedQuery.not('id', 'in', `(${existingIds.join(',')})`);
                     if (normalizedTopicIds.length > 0) relaxedQuery = relaxedQuery.in('topic_id', normalizedTopicIds);
                     else if (normalizedChapterIds.length > 0) relaxedQuery = relaxedQuery.in('chapter_id', normalizedChapterIds);
@@ -280,7 +292,7 @@ export async function POST(request) {
 
                     const { data: relaxedData } = await relaxedQuery.limit(500);
                     if (relaxedData && relaxedData.length > 0) {
-                        questions.push(...relaxedData.sort(() => Math.random() - 0.5).slice(0, limit - questions.length));
+                        questions.push(...relaxedData.sort(() => 0.5 - Math.random()).slice(0, limit - questions.length));
                     }
                 }
 
@@ -304,7 +316,7 @@ export async function POST(request) {
                 if (questions.length < limit && !hasScopedSelection) {
                     const remainingGap = limit - questions.length;
                     const allExistingIds = questions.map(q => q.id);
-                    let broadGapQuery = supabase.from('questions').select('*, subjects(name)');
+                    let broadGapQuery = supabase.from('questions').select('*, subjects(name)').neq('verification_status', 'archived_missing_media');
                     if (allExistingIds.length > 0) {
                         broadGapQuery = broadGapQuery.not('id', 'in', `(${allExistingIds.join(',')})`);
                     }

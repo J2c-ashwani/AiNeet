@@ -10,7 +10,7 @@ import { triggerHaptic } from '@/lib/platform';
 import {
     BookOpen, Camera, Swords, Lightbulb, NotebookPen,
     RotateCcw, BookMarked, CalendarDays, BarChart2,
-    Trophy, X,
+    Trophy, X, Zap,
 } from 'lucide-react';
 
 export default function Navbar() {
@@ -161,6 +161,10 @@ export default function Navbar() {
                                 <Link href="/revision" onClick={() => { handleHaptic(); setIsDrawerOpen(false); }} className="navbar-tool-card">
                                     <RotateCcw size={18} style={{ color: 'var(--text-accent)', flexShrink: 0 }} aria-hidden="true" />
                                     <span className="navbar-tool-label">Revision</span>
+                                </Link>
+                                <Link href="/ncert/one-liners" onClick={() => { handleHaptic(); setIsDrawerOpen(false); }} className="navbar-tool-card-fullwidth">
+                                    <Zap size={18} style={{ color: 'var(--warning)', flexShrink: 0 }} aria-hidden="true" />
+                                    <span className="navbar-tool-label">NCERT One-Liners (Rapid Revision)</span>
                                 </Link>
                             </div>
                         </div>

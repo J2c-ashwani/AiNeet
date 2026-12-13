@@ -183,6 +183,28 @@ export default function DashboardClient() {
             <CoachWidget />
             <RevisionCard />
 
+            {/* Enterprise Study Modes Bar */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, margin: '16px 0 24px' }}>
+                <Link href="/test/configure?type=chapter" className="dash-history-item" style={{ textDecoration: 'none' }}>
+                    <div>
+                        <div className="dash-history-item-name">Chapterwise 3-Level</div>
+                        <div className="dash-history-item-meta">Easy (L1) • NEET (L2) • Rank (L3)</div>
+                    </div>
+                </Link>
+                <Link href="/test/configure?type=yearly_pyq" className="dash-history-item" style={{ textDecoration: 'none' }}>
+                    <div>
+                        <div className="dash-history-item-name">5-Year PYQ Mocks</div>
+                        <div className="dash-history-item-meta">Authentic full official papers</div>
+                    </div>
+                </Link>
+                <Link href="/ncert/one-liners" className="dash-history-item" style={{ textDecoration: 'none' }}>
+                    <div>
+                        <div className="dash-history-item-name">NCERT One-Liners</div>
+                        <div className="dash-history-item-meta">Formulas, lines &amp; exam traps</div>
+                    </div>
+                </Link>
+            </div>
+
             {/* Activity Block */}
             {testHistory.length > 0 && (
                 <div className="dash-activity">

@@ -5,6 +5,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/widgets/neet_math_text.dart';
 import '../../practice/presentation/test_engine_screen.dart';
 import '../../practice/presentation/test_results_screen.dart';
+import 'ncert_one_liners_screen.dart';
 
 class NativeNcertReaderScreen extends StatefulWidget {
   final Function(Map<String, dynamic> testData)? onStartTest;
@@ -373,7 +374,7 @@ class _NativeNcertReaderScreenState extends State<NativeNcertReaderScreen> {
               ),
             ),
 
-            // Class Filter Bar
+            // Class Filter Bar + One-Liners CTA
             Container(
               color: NeetTokens.bgSecondary,
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -386,6 +387,38 @@ class _NativeNcertReaderScreenState extends State<NativeNcertReaderScreen> {
                   _buildClassChip('Class 11', '11'),
                   const SizedBox(width: 8),
                   _buildClassChip('Class 12', '12'),
+                  const Spacer(),
+                  InkWell(
+                    onTap: () {
+                      NeetTokens.hapticSelection();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => NativeNcertOneLinersScreen(
+                            initialSubject: _selectedSubject == 'all' ? null : _selectedSubject,
+                            initialClassLevel: _selectedClass == 'all' ? null : int.tryParse(_selectedClass),
+                          ),
+                        ),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: NeetTokens.warning.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: NeetTokens.warning.withValues(alpha: 0.5)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          Icon(Icons.bolt_rounded, size: 14, color: NeetTokens.warning),
+                          SizedBox(width: 4),
+                          Text('One-Liners', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: NeetTokens.warning)),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -455,6 +488,8 @@ class _NativeNcertReaderScreenState extends State<NativeNcertReaderScreen> {
                                       final title = ch['title']?.toString() ?? '';
                                       final pdfUrl = ch['pdfUrl']?.toString() ?? '';
                                       final pyqCount = ch['pyqCount'] as int? ?? 0;
+                                      final chId = ch['chapterId'] as int?;
+                                      final olCount = ch['oneLinerCount'] as int? ?? 0;
                                       final isGenerating = _generatingChapter == title;
 
                                       return Container(
@@ -557,32 +592,67 @@ class _NativeNcertReaderScreenState extends State<NativeNcertReaderScreen> {
                                               ],
                                             ),
                                             const SizedBox(height: 8),
-                                            SizedBox(
-                                              width: double.infinity,
-                                              child: ElevatedButton.icon(
-                                                onPressed: isGenerating ? null : () => _startChapterPyq(title, pyqCount),
-                                                icon: isGenerating
-                                                    ? const SizedBox(
-                                                        width: 14,
-                                                        height: 14,
-                                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                                      )
-                                                    : const Icon(Icons.play_arrow_rounded, size: 18),
-                                                label: Text(
-                                                  isGenerating ? 'Loading...' : 'Practice PYQs',
-                                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                                                ),
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor: color,
-                                                  foregroundColor: (color == NeetTokens.physicsColor || color == NeetTokens.chemistryColor)
-                                                      ? NeetTokens.bgPrimary
-                                                      : Colors.white,
-                                                  padding: const EdgeInsets.symmetric(vertical: 9),
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius: BorderRadius.circular(NeetTokens.radiusSm),
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: OutlinedButton.icon(
+                                                    onPressed: () {
+                                                      NeetTokens.hapticSelection();
+                                                      Navigator.push(
+                                                        context,
+                                                        MaterialPageRoute(
+                                                          builder: (_) => NativeNcertOneLinersScreen(
+                                                            initialSubject: subject,
+                                                            initialClassLevel: int.tryParse(classNum),
+                                                            initialChapterId: chId,
+                                                            initialChapterTitle: title,
+                                                          ),
+                                                        ),
+                                                      );
+                                                    },
+                                                    icon: const Icon(Icons.bolt_rounded, size: 16),
+                                                    label: Text(
+                                                      olCount > 0 ? 'One-Liners ($olCount)' : 'One-Liners',
+                                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                                    ),
+                                                    style: OutlinedButton.styleFrom(
+                                                      foregroundColor: NeetTokens.warning,
+                                                      side: BorderSide(color: NeetTokens.warning.withValues(alpha: 0.45)),
+                                                      padding: const EdgeInsets.symmetric(vertical: 9),
+                                                      shape: RoundedRectangleBorder(
+                                                        borderRadius: BorderRadius.circular(NeetTokens.radiusSm),
+                                                      ),
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: ElevatedButton.icon(
+                                                    onPressed: isGenerating ? null : () => _startChapterPyq(title, pyqCount),
+                                                    icon: isGenerating
+                                                        ? const SizedBox(
+                                                            width: 14,
+                                                            height: 14,
+                                                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                                          )
+                                                        : const Icon(Icons.play_arrow_rounded, size: 18),
+                                                    label: Text(
+                                                      isGenerating ? 'Loading...' : 'Practice PYQs',
+                                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                                    ),
+                                                    style: ElevatedButton.styleFrom(
+                                                      backgroundColor: color,
+                                                      foregroundColor: (color == NeetTokens.physicsColor || color == NeetTokens.chemistryColor)
+                                                          ? NeetTokens.bgPrimary
+                                                          : Colors.white,
+                                                      padding: const EdgeInsets.symmetric(vertical: 9),
+                                                      shape: RoundedRectangleBorder(
+                                                        borderRadius: BorderRadius.circular(NeetTokens.radiusSm),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ],
                                         ),

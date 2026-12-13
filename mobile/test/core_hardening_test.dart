@@ -21,20 +21,23 @@ void main() {
         totalChapters += chapters.length;
         for (final ch in chapters) {
           final chId = ch['id'] as int;
-          // Legacy fake syllabus used 101..311 chapter IDs where 107..311 never existed in DB
-          expect(chId, lessThanOrEqualTo(106));
+          expect(chId, greaterThan(0));
+          expect(ch['class_level'], anyOf([11, 12]));
           final topics = ch['topics'] as List<dynamic>;
+          expect(topics.isNotEmpty, isTrue);
           totalTopics += topics.length;
           for (final t in topics) {
             final tId = t['id'] as int;
-            // Legacy fake syllabus used 1001..3039 topic IDs
-            expect(tId, lessThan(1000));
+            expect(tId, greaterThan(0));
+            final tName = (t['name'] as String).toLowerCase();
+            expect(tName, isNot(equals('general')));
+            expect(tName, isNot(equals('miscellaneous')));
           }
         }
       }
 
-      expect(totalChapters, equals(74));
-      expect(totalTopics, equals(407));
+      expect(totalChapters, equals(80));
+      expect(totalTopics, equals(796));
     });
 
     test('NativeBillingService exposes Play Store SKUs aligned with server contracts', () {

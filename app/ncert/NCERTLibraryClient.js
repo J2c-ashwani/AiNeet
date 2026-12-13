@@ -58,9 +58,16 @@ export default function NCERTLibraryClient() {
     return (
         <div>
             <div className="page">
-                <div className="page-header">
-                    <h1 className="page-title"><Icon name="BookOpen" /> NCERT Smart Library</h1>
-                    <p className="page-subtitle">Read chapter-wise PDFs from official NCERT. All books for NEET — Physics, Chemistry & Biology.</p>
+                <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+                    <div>
+                        <h1 className="page-title"><Icon name="BookOpen" /> NCERT Smart Library</h1>
+                        <p className="page-subtitle">Read chapter-wise PDFs from official NCERT. All books for NEET — Physics, Chemistry & Biology.</p>
+                    </div>
+                    <a href="/ncert/one-liners" style={{ textDecoration: 'none' }}>
+                        <Button variant="secondary" size="sm" style={{ padding: '10px 18px', fontWeight: 700, border: '1px solid var(--accent)', color: 'var(--accent)' }}>
+                            ⚡ NCERT One-Liners (Rapid Revision)
+                        </Button>
+                    </a>
                 </div>
 
                 {/* Filters */}
@@ -152,10 +159,14 @@ export default function NCERTLibraryClient() {
                                                             </span>
                                                             <span style={{ fontWeight: 600, lineHeight: 1.3 }}>{ch.title}</span>
                                                         </div>
-                                                        <div style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
+                                                        <div style={{ display: 'flex', gap: 8, marginTop: 'auto', flexWrap: 'wrap' }}>
                                                             <a href={`/ncert/${book.code}?ch=${ch.ch}`}
                                                                 style={{ flex: 1, textAlign: 'center', padding: 10, background: `${color}22`, color, fontWeight: 700, textDecoration: 'none', border: `1px solid ${color}44`, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                                                                 📖 Study PDF
+                                                            </a>
+                                                            <a href={`/ncert/one-liners?subject=${book.subject}&class=${book.class}${ch.chapterId ? `&chapterId=${ch.chapterId}` : ''}&title=${encodeURIComponent(ch.title)}`}
+                                                                style={{ flex: 1, textAlign: 'center', padding: 10, background: 'rgba(245, 158, 11, 0.12)', color: 'var(--accent)', fontWeight: 700, textDecoration: 'none', border: '1px solid var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                                                                ⚡ One-Liners {ch.oneLinerCount > 0 ? `(${ch.oneLinerCount})` : ''}
                                                             </a>
                                                             {ch.pyqCount === 0 ? (
                                                                 <div style={{ flex: 1, padding: 10, background: `var(--danger-light, rgba(239, 68, 68, 0.1))`, fontWeight: 600, border: `1px solid var(--danger)`, textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.8 }}>

@@ -332,6 +332,40 @@ class NeetApiClient {
     }
   }
 
+  Future<Response> getNcertOneLiners({
+    dynamic subjectId,
+    int? classLevel,
+    int? chapterId,
+    String? category,
+    String? query,
+  }) async {
+    final q = <String, dynamic>{};
+    if (subjectId != null && subjectId != 'all') q['subjectId'] = subjectId;
+    if (classLevel != null) q['classLevel'] = classLevel;
+    if (chapterId != null) q['chapterId'] = chapterId;
+    if (category != null && category != 'all') q['category'] = category;
+    if (query != null && query.trim().isNotEmpty) q['q'] = query.trim();
+
+    final cacheKey = 'ncert_one_liners_${subjectId ?? "all"}_${classLevel ?? "all"}_${chapterId ?? "all"}';
+    try {
+      final res = await dio.get('/api/ncert/one-liners', queryParameters: q);
+      if (res.statusCode == 200 && res.data != null && (query == null || query.trim().isEmpty) && (category == null || category == 'all')) {
+        await OfflineCacheService.cacheUserData(cacheKey, res.data, ttlSeconds: 86400 * 7);
+      }
+      return res;
+    } catch (e) {
+      final cached = await OfflineCacheService.getCachedUserData(cacheKey);
+      if (cached != null) {
+        return Response(
+          requestOptions: RequestOptions(path: '/api/ncert/one-liners'),
+          statusCode: 200,
+          data: cached,
+        );
+      }
+      rethrow;
+    }
+  }
+
   // ── Syllabus & PYQ Metadata ─────────────────────────────────
   Future<Response> getSyllabus() async {
     try {
@@ -423,6 +457,9 @@ class NeetApiClient {
         payload['topics'] = [topic];
       } else if (topicId != null) {
         payload['topics'] = [topicId];
+      }
+      if (difficulty != null && difficulty != 'all') {
+        payload['difficulty'] = difficulty.toLowerCase();
       }
       return await dio.post('/api/tests/pyq', data: payload);
     }

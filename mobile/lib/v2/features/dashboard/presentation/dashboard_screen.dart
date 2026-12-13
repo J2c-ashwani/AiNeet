@@ -16,6 +16,9 @@ class NativeDashboardScreen extends StatefulWidget {
   final VoidCallback onOpenPricing;
   final VoidCallback onOpenAnalytics;
   final VoidCallback onOpenLeaderboard;
+  final VoidCallback onOpenOneLiners;
+  final VoidCallback onOpenFiveYearPyq;
+  final VoidCallback onOpenChapterLevels;
 
   const NativeDashboardScreen({
     super.key,
@@ -29,6 +32,9 @@ class NativeDashboardScreen extends StatefulWidget {
     required this.onOpenPricing,
     this.onOpenAnalytics = _defaultVoidCallback,
     this.onOpenLeaderboard = _defaultVoidCallback,
+    this.onOpenOneLiners = _defaultVoidCallback,
+    this.onOpenFiveYearPyq = _defaultVoidCallback,
+    this.onOpenChapterLevels = _defaultVoidCallback,
   });
 
   static void _defaultVoidCallback() {}
@@ -369,85 +375,120 @@ class _NativeDashboardScreenState extends State<NativeDashboardScreen> {
                 const SizedBox(height: 12),
 
                 Row(
-                  children: [
-                    Expanded(
-                      child: _buildToolCard(
-                        title: 'Custom Test',
-                        subtitle: 'Full & Chapter Mocks',
-                        icon: Icons.tune_rounded,
-                        color: NeetTokens.accentPrimary,
-                        onTap: widget.onOpenCustomTest,
-                      ),
+                      children: [
+                        Expanded(
+                          child: _buildToolCard(
+                            title: 'Chapter 3-Level',
+                            subtitle: 'Easy • NEET • Rank',
+                            icon: Icons.layers_outlined,
+                            color: NeetTokens.accentSecondary,
+                            onTap: widget.onOpenChapterLevels,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildToolCard(
+                            title: '5-Yr PYQ Mocks',
+                            subtitle: 'Full Official Papers',
+                            icon: Icons.history_edu_outlined,
+                            color: NeetTokens.biologyColor,
+                            onTap: widget.onOpenFiveYearPyq,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildToolCard(
-                        title: 'Mistake Notebook',
-                        subtitle: 'Review weak Qs',
-                        icon: Icons.auto_stories_outlined,
-                        color: NeetTokens.physicsColor,
-                        onTap: widget.onOpenMistakes,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildToolCard(
-                        title: 'Spaced Revision',
-                        subtitle: 'Memory retention',
-                        icon: Icons.replay_circle_filled_outlined,
-                        color: NeetTokens.chemistryColor,
-                        onTap: widget.onOpenRevision,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildToolCard(
+                            title: 'NCERT One-Liners',
+                            subtitle: 'Formulas & Traps',
+                            icon: Icons.bolt_rounded,
+                            color: NeetTokens.warning,
+                            onTap: widget.onOpenOneLiners,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildToolCard(
+                            title: 'Custom Test',
+                            subtitle: 'Deep subtopic mix',
+                            icon: Icons.tune_rounded,
+                            color: NeetTokens.accentPrimary,
+                            onTap: widget.onOpenCustomTest,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildToolCard(
-                        title: 'NEET Blueprint',
-                        subtitle: 'High-yield topics',
-                        icon: Icons.pie_chart_outline_rounded,
-                        color: NeetTokens.accentSecondary,
-                        onTap: widget.onOpenBlueprint,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildToolCard(
-                        title: '150-Day Plan',
-                        subtitle: 'Daily roadmap',
-                        icon: Icons.calendar_month_outlined,
-                        color: NeetTokens.biologyColor,
-                        onTap: widget.onOpenStudyPlan,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildToolCard(
+                            title: 'Mistake Notebook',
+                            subtitle: 'Review weak Qs',
+                            icon: Icons.auto_stories_outlined,
+                            color: NeetTokens.physicsColor,
+                            onTap: widget.onOpenMistakes,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildToolCard(
+                            title: 'Spaced Revision',
+                            subtitle: 'Memory retention',
+                            icon: Icons.replay_circle_filled_outlined,
+                            color: NeetTokens.chemistryColor,
+                            onTap: widget.onOpenRevision,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildToolCard(
-                        title: 'Pro Upgrade',
-                        subtitle: 'Unlock all features',
-                        icon: Icons.workspace_premium_outlined,
-                        color: NeetTokens.warning,
-                        onTap: widget.onOpenPricing,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildToolCard(
-                        title: 'Analytics',
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildToolCard(
+                            title: 'NEET Blueprint',
+                            subtitle: 'High-yield topics',
+                            icon: Icons.pie_chart_outline_rounded,
+                            color: NeetTokens.accentSecondary,
+                            onTap: widget.onOpenBlueprint,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildToolCard(
+                            title: '150-Day Plan',
+                            subtitle: 'Daily roadmap',
+                            icon: Icons.calendar_month_outlined,
+                            color: NeetTokens.biologyColor,
+                            onTap: widget.onOpenStudyPlan,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildToolCard(
+                            title: 'Pro Upgrade',
+                            subtitle: 'Unlock all features',
+                            icon: Icons.workspace_premium_outlined,
+                            color: NeetTokens.warning,
+                            onTap: widget.onOpenPricing,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildToolCard(
+                            title: 'Analytics',
                         subtitle: 'Score & accuracy',
                         icon: Icons.insights_rounded,
                         color: NeetTokens.accentPrimary,
@@ -1018,7 +1059,7 @@ class _NativeDashboardScreenState extends State<NativeDashboardScreen> {
           OutlinedButton.icon(
             onPressed: () {
               NeetTokens.hapticMedium();
-              widget.onStartPractice('Genetics and Evolution');
+              widget.onStartPractice('Principles of Inheritance and Variation');
             },
             icon: const Icon(Icons.rocket_launch_outlined, color: NeetTokens.accentPrimary, size: 18),
             label: const Text(

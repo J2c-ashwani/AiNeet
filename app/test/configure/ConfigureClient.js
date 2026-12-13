@@ -20,9 +20,11 @@ export default function ConfigureClient() {
     const [questionCount, setQuestionCount] = useState(20);
     const [allowAiFill, setAllowAiFill] = useState(true);
     const [testType, setTestType] = useState(searchParams.get('type') || 'custom');
+    const [classFilter, setClassFilter] = useState('all');
 
     // Yearly PYQ States
     const [availableYears, setAvailableYears] = useState([]);
+    const [yearDetailsMap, setYearDetailsMap] = useState({});
     const [selectedYear, setSelectedYear] = useState('');
 
     const [loading, setLoading] = useState(true);
@@ -70,6 +72,13 @@ export default function ConfigureClient() {
         fetch('/api/pyq/years').then(r => r.json()).then(data => {
             if (data.years && data.years.length > 0) {
                 setAvailableYears(data.years);
+                const details = {};
+                if (Array.isArray(data.yearDetails)) {
+                    for (const d of data.yearDetails) {
+                        if (d?.year) details[d.year] = d;
+                    }
+                }
+                setYearDetailsMap(details);
                 setSelectedYear(data.years[0]);
             }
         }).catch(() => {});
@@ -121,7 +130,7 @@ export default function ConfigureClient() {
                 subjectId: testType === 'adaptive' ? (selectedSubjects[0] || syllabus[0]?.id) : undefined,
                 chapters: selectedChapters.length > 0 ? selectedChapters : undefined,
                 topics: selectedTopics.length > 0 ? selectedTopics : undefined,
-                difficulty: (testType !== 'pyq' && testType !== 'yearly_pyq' && normalizedDifficulty !== 'all') ? normalizedDifficulty : undefined,
+                difficulty: (testType !== 'yearly_pyq' && normalizedDifficulty !== 'all') ? normalizedDifficulty : undefined,
                 questionCount: (testType === 'mock' || testType === 'yearly_pyq') ? 180 : questionCount,
                 count: (testType === 'mock' || testType === 'yearly_pyq') ? 180 : questionCount,
                 type: normalizedType,
@@ -192,7 +201,7 @@ export default function ConfigureClient() {
                             { value: 'pyq', label: 'Past Papers (Topic)', icon: <Icon name="FileText" size={24} />, desc: 'Filter by chapter' },
                             { value: 'yearly_pyq', label: 'Year-wise PYQ', icon: <Icon name="CalendarDays" size={24} />, desc: 'Full papers by year' },
                             { value: 'topic', label: 'Topic-wise', icon: '📌', desc: 'Focus on specific topics' },
-                            { value: 'chapter', label: 'Chapter-wise', icon: '📖', desc: 'Complete chapter test' },
+                            { value: 'chapter', label: 'Chapter 3-Level', icon: '📖', desc: 'L1 Easy • L2 NEET • L3 Rank' },
                             { value: 'mock', label: 'Full Mock', icon: <Icon name="Clock" size={24} />, desc: '180 Qs • 720 marks' },
                         ].map(t => (
                             <div key={t.value} className={`option-card ${testType === t.value ? 'selected' : ''}`}
@@ -220,12 +229,16 @@ export default function ConfigureClient() {
                         <h3 style={{ marginBottom: 16, fontWeight: 800 }}>Select PYQ Year</h3>
                         {availableYears.length > 0 ? (
                             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                                {availableYears.map(year => (
-                                    <div key={year} className={`option-card ${selectedYear === year ? 'selected' : ''}`}
-                                        onClick={() => setSelectedYear(year)} style={{ flex: '1 1 120px', textAlign: 'center' }}>
-                                        <span style={{ fontWeight: 800, }}>{year}</span>
-                                    </div>
-                                ))}
+                                {availableYears.map(year => {
+                                    const d = yearDetailsMap[year];
+                                    return (
+                                        <div key={year} className={`option-card ${selectedYear === year ? 'selected' : ''}`}
+                                            onClick={() => setSelectedYear(year)} style={{ flex: '1 1 150px', textAlign: 'center' }}>
+                                            <span style={{ fontWeight: 800 }}>NEET {year}</span>
+                                            {d?.total > 0 && <div style={{ fontSize: '0.78rem', opacity: 0.8 }}>{d.total} verified Qs</div>}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         ) : (
                             <Card style={{ padding: 24, textAlign: 'center', border: '1px solid var(--border)' }}>
@@ -264,17 +277,31 @@ export default function ConfigureClient() {
                         {/* Chapter Selection */}
                         {testType !== 'adaptive' && testType !== 'ai_generated' && (
                             <Card style={{ marginBottom: 24 }}>
-                                <h3 style={{ marginBottom: 8, fontWeight: 800 }}>Select Specific Chapters <span style={{ fontWeight: 400 }}>(Mix and match items across subjects)</span></h3>
-                                <p style={{ marginBottom: 24 }}>If you pick specific chapters, your test will only include questions from those chapters.</p>
+                                <h3 style={{ marginBottom: 8, fontWeight: 800 }}>Select Specific Chapters <span style={{ fontWeight: 400 }}>(Mix and match across Class 11 &amp; 12)</span></h3>
+                                <p style={{ marginBottom: 14 }}>If you pick specific chapters, your test will only include questions from those chapters.</p>
+                                <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+                                    {['all', '11', '12'].map(c => (
+                                        <Button
+                                            key={c}
+                                            variant={classFilter === c ? 'primary' : 'ghost'}
+                                            size="sm"
+                                            onClick={() => setClassFilter(c)}
+                                        >
+                                            {c === 'all' ? 'All Classes' : `Class ${c}`}
+                                        </Button>
+                                    ))}
+                                </div>
 
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-                                    {activeSubjectsForChapters.map(subject => (
+                                    {activeSubjectsForChapters.map(subject => {
+                                        const visibleChapters = (subject.chapters || []).filter(c => classFilter === 'all' || String(c.class_level) === classFilter);
+                                        return (
                                         <div key={subject.id}>
                                             <h4 style={{ color: subject.color, marginBottom: 12, borderBottom: `1px solid ${subject.color}33`, paddingBottom: 8 }}>
-                                                {subject.icon} {subject.name}
+                                                {subject.icon} {subject.name} ({visibleChapters.length} chapters)
                                             </h4>
-                                            <div className="chapter-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))' }}>
-                                                {subject.chapters.map(c => {
+                                            <div className="chapter-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
+                                                {visibleChapters.map(c => {
                                                     const isDisabled = testType === 'pyq' && c.pyq_count === 0;
                                                     return (
                                                         <div key={c.id}
@@ -286,12 +313,19 @@ export default function ConfigureClient() {
                                                                 {selectedChapters.includes(c.id) && '✓'}
                                                                 {isDisabled && '🚫'}
                                                             </div>
-                                                            <div style={{ flex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                                <div style={{ fontWeight: selectedChapters.includes(c.id) ? 600 : 400, color: selectedChapters.includes(c.id) ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-                                                                    {c.name}
+                                                            <div style={{ flex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                                                                <div>
+                                                                    <div style={{ fontWeight: selectedChapters.includes(c.id) ? 600 : 400, color: selectedChapters.includes(c.id) ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+                                                                        {c.name}
+                                                                    </div>
+                                                                    {c.question_counts && (
+                                                                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                                                                            Cl {c.class_level || 11} • L1:{c.question_counts.easy || 0} L2:{c.question_counts.medium || 0} L3:{c.question_counts.hard || 0}
+                                                                        </div>
+                                                                    )}
                                                                 </div>
                                                                 {testType === 'pyq' && (
-                                                                    <div style={{ color: isDisabled ? 'var(--danger)' : 'var(--text-muted)' }}>
+                                                                    <div style={{ color: isDisabled ? 'var(--danger)' : 'var(--text-muted)', fontSize: '0.8rem' }}>
                                                                         {c.pyq_count} PYQs
                                                                     </div>
                                                                 )}
@@ -301,13 +335,14 @@ export default function ConfigureClient() {
                                                 })}
                                             </div>
                                         </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </Card>
                         )}
 
                         {/* Topic Selection */}
-                        {(testType === 'topic' || testType === 'custom') && selectedChapters.length > 0 && (
+                        {(testType === 'topic' || testType === 'custom' || testType === 'chapter' || testType === 'pyq') && selectedChapters.length > 0 && (
                             <Card style={{ marginBottom: 24, marginTop: 16 }}>
                                 <h3 style={{ marginBottom: 8, fontWeight: 800 }}>Select Specific Topics</h3>
                                 <p style={{ marginBottom: 24 }}>Choose the exact topics from your selected chapters.</p>
@@ -333,7 +368,7 @@ export default function ConfigureClient() {
                                                                         fontWeight: selectedTopics.includes(t.id) ? 700 : 500,
                                                                     }}
                                                                 >
-                                                                    {t.name}
+                                                                    {t.name} {t.question_count > 0 ? `(${t.question_count})` : ''}
                                                                 </div>
                                                             ))}
                                                         </div>
@@ -348,15 +383,15 @@ export default function ConfigureClient() {
 
                         {/* Difficulty & Count */}
                         <div className="grid grid-2" style={{ gap: 16, marginBottom: 16 }}>
-                            {(testType === 'custom' || testType === 'ai_generated') && (
+                            {(testType === 'custom' || testType === 'chapter' || testType === 'ai_generated' || testType === 'pyq') && (
                                 <Card>
-                                    <h3 style={{ marginBottom: 16, fontWeight: 800 }}>Difficulty Level</h3>
+                                    <h3 style={{ marginBottom: 16, fontWeight: 800 }}>Difficulty Level (3-Tier)</h3>
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                        {['all', 'easy', 'medium', 'hard', 'neet'].map(d => (
+                                        {['all', 'easy', 'medium', 'hard'].map(d => (
                                             <div key={d} className={`option-card ${difficulty === d ? 'selected' : ''}`}
                                                 onClick={() => setDifficulty(d)} style={{ padding: '12px 16px' }}>
                                                 <span className={`difficulty-badge ${d}`}>
-                                                    {d === 'all' ? 'All Levels' : d === 'neet' ? 'Exam Standard Blend' : d.charAt(0).toUpperCase() + d.slice(1)}
+                                                    {d === 'all' ? 'All Levels' : d === 'easy' ? 'Level 1 — Easy (NCERT Direct)' : d === 'medium' ? 'Level 2 — Medium (NEET Standard)' : 'Level 3 — Hard (Rank Booster)'}
                                                 </span>
                                             </div>
                                         ))}
