@@ -98,4 +98,16 @@ test.describe('API Contract Registry & Live Route Alignment', () => {
             requestId: 'req_123',
         }).code).toBe('UNAUTHORIZED');
     });
+
+    test('enforces Chapterwise 3-level DPP API and Doubt image OCR fallback contracts', () => {
+        const dppHandler = fs.readFileSync(path.join(__dirname, '../../app/api/dpp/route.js'), 'utf8');
+        expect(dppHandler).toContain('dpp_attempts');
+        expect(dppHandler).toContain('export async function GET');
+        expect(dppHandler).toContain('export async function POST');
+        expect(dppHandler).toContain('export async function DELETE');
+
+        const aiEngine = fs.readFileSync(path.join(__dirname, '../../lib/ai-engine.js'), 'utf8');
+        expect(aiEngine).toContain('extractTextWithOcrFallback');
+        expect(aiEngine).toContain('Scanned Question OCR Text');
+    });
 });

@@ -487,13 +487,40 @@ export default function TestPage({ params }) {
                     <Icon name="Clock" /> {formatTime(timeLeft)}
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                    <Button variant="ghost" size="sm" onClick={() => setShowNav(!showNav)}>
-                        <Icon name="FileText" /> Navigator
+                    <Button variant="secondary" size="sm" onClick={() => setShowNav(!showNav)}>
+                        <Icon name="FileText" /> All Qs ({testData.totalQuestions})
                     </Button>
                     <Button variant="danger" size="sm" onClick={handleSubmit} disabled={testSubmitMutation.isPending} className="critical-flow">
                         {testSubmitMutation.isPending ? 'Submitting...' : 'Submit Test'}
                     </Button>
                 </div>
+            </div>
+
+            {/* Direct Quick-Jump Strip: all 1..N questions immediately accessible on phone & desktop */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: 'var(--bg-secondary)', borderBottom: '1px solid var(--border-color)', overflowX: 'auto' }}>
+                <div style={{ display: 'flex', gap: 6, flex: 1, overflowX: 'auto', paddingBottom: 2 }}>
+                    {testData.questions.map((_, idx) => (
+                        <Button
+                            key={`strip-${idx}`}
+                            variant={idx === currentQ ? 'primary' : answers[idx] ? 'secondary' : 'ghost'}
+                            size="sm"
+                            onClick={() => goToQuestion(idx)}
+                            style={{ minWidth: 36, height: 32, padding: '0 8px', flexShrink: 0 }}
+                        >
+                            {idx + 1}
+                        </Button>
+                    ))}
+                </div>
+                {testData.totalQuestions > 1 && (
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => goToQuestion(testData.totalQuestions - 1)}
+                        style={{ flexShrink: 0 }}
+                    >
+                        Last (Q{testData.totalQuestions})
+                    </Button>
+                )}
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, maxWidth: 1200, margin: '0 auto', padding: '16px 16px' }}>
@@ -566,34 +593,47 @@ export default function TestPage({ params }) {
                     </div>
                 </div>
 
-                {/* Question Navigator Panel */}
+                {/* Full Question Navigator Overlay (Scrollable All 1..N for mobile & desktop) */}
                 {showNav && (
-                    <Card className="animate-slide-in" style={{ width: '100%', maxWidth: 300, flex: '1 1 260px', alignSelf: 'flex-start', position: 'sticky', top: 140 }}>
-                        <h4 style={{ marginBottom: 16, fontWeight: 800 }}>Question Navigator</h4>
-                        <div className="question-nav">
-                            {testData.questions.map((_, idx) => (
-                                <div key={idx} role="button"
-                                    className={`question-nav-btn ${idx === currentQ ? 'current' : ''} ${answers[idx] ? 'answered' : ''} ${marked.has(idx) ? 'marked' : ''}`}
-                                    onClick={() => goToQuestion(idx)}>
-                                    {idx + 1}
+                    <div className="modal-overlay" onClick={() => setShowNav(false)}>
+                        <Card
+                            className="modal-content animate-scale-in"
+                            style={{ width: '94%', maxWidth: 520, maxHeight: '82vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 8 }}>
+                                <h4 style={{ margin: 0, fontWeight: 800 }}>All Questions ({testData.totalQuestions})</h4>
+                                <div style={{ display: 'flex', gap: 8 }}>
+                                    <Button variant="secondary" size="sm" onClick={() => { goToQuestion(0); setShowNav(false); }}>Q1</Button>
+                                    <Button variant="secondary" size="sm" onClick={() => { goToQuestion(testData.totalQuestions - 1); setShowNav(false); }}>Last (Q{testData.totalQuestions})</Button>
+                                    <Button variant="ghost" size="sm" onClick={() => setShowNav(false)}>Close</Button>
                                 </div>
-                            ))}
-                        </div>
-                        <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8, }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <span className="question-nav-btn current" style={{ width: 16, height: 16, minWidth: 16 }}></span> Current
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <span className="question-nav-btn answered" style={{ width: 16, height: 16, minWidth: 16 }}></span> Answered
+                            <div className="question-nav" style={{ overflowY: 'auto', flex: 1, paddingRight: 4 }}>
+                                {testData.questions.map((_, idx) => (
+                                    <div key={idx} role="button"
+                                        className={`question-nav-btn ${idx === currentQ ? 'current' : ''} ${answers[idx] ? 'answered' : ''} ${marked.has(idx) ? 'marked' : ''}`}
+                                        onClick={() => { goToQuestion(idx); setShowNav(false); }}>
+                                        {idx + 1}
+                                    </div>
+                                ))}
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <span className="question-nav-btn marked" style={{ width: 16, height: 16, minWidth: 16 }}></span> Marked
+                            <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                    <span className="question-nav-btn current" style={{ width: 16, height: 16, minWidth: 16 }}></span> Current
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                    <span className="question-nav-btn answered" style={{ width: 16, height: 16, minWidth: 16 }}></span> Answered
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                    <span className="question-nav-btn marked" style={{ width: 16, height: 16, minWidth: 16 }}></span> Marked
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                    <span className="question-nav-btn" style={{ width: 16, height: 16, minWidth: 16 }}></span> Not visited
+                                </div>
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <span className="question-nav-btn" style={{ width: 16, height: 16, minWidth: 16 }}></span> Not visited
-                            </div>
-                        </div>
-                    </Card>
+                        </Card>
+                    </div>
                 )}
             </div>
 

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
@@ -57,15 +58,22 @@ class _NativeDoubtSolverScreenState extends State<NativeDoubtSolverScreen> {
         throw Exception('Failed to solve doubt');
       }
     } catch (e) {
+      String errMsg = 'AI service is temporarily unavailable. Please try again in a moment.';
+      if (e is DioException && e.response?.data is Map) {
+        errMsg = e.response!.data['error']?.toString() ?? errMsg;
+      } else if (e is DioException && e.response?.statusCode == 413) {
+        errMsg = 'Image file was too large. Try cropping closer to the question.';
+      }
       if (mounted) {
         setState(() {
           _chatHistory.add({
             'sender': 'ai',
-            'message': 'AI service is temporarily unavailable. Please try again in a moment.',
+            'message': errMsg,
             'isError': true,
             'retryText': text,
             'retryImage': imageBase64,
             'retryImagePath': imagePath,
+            'retryMimeType': mimeType,
           });
           _isSolving = false;
         });
@@ -79,8 +87,8 @@ class _NativeDoubtSolverScreenState extends State<NativeDoubtSolverScreen> {
     try {
       final XFile? image = await _picker.pickImage(
         source: source,
-        imageQuality: 92,
-        maxWidth: 2400,
+        imageQuality: 78,
+        maxWidth: 1280,
       );
       if (image != null) {
         final bytes = await image.readAsBytes();
@@ -194,6 +202,7 @@ class _NativeDoubtSolverScreenState extends State<NativeDoubtSolverScreen> {
                                     _handleAskDoubt(
                                       imageBase64: chat['retryImage'],
                                       imagePath: chat['retryImagePath'],
+                                      mimeType: chat['retryMimeType'],
                                     );
                                   },
                                   style: ElevatedButton.styleFrom(

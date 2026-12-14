@@ -131,6 +131,10 @@ export default function Navbar() {
                         <div>
                             <h3 className="navbar-section-label">Practice</h3>
                             <div className="navbar-tool-grid">
+                                <Link href="/dpp" onClick={() => { handleHaptic(); setIsDrawerOpen(false); }} className="navbar-tool-card-fullwidth">
+                                    <Zap size={20} style={{ color: 'var(--success)', flexShrink: 0 }} aria-hidden="true" />
+                                    <span className="navbar-tool-label">Chapterwise 3-Level DPP</span>
+                                </Link>
                                 <Link href="/test/configure" onClick={() => { handleHaptic(); setIsDrawerOpen(false); }} className="navbar-tool-card-primary">
                                     <BookOpen size={28} style={{ color: 'var(--accent-primary)' }} aria-hidden="true" />
                                     <span className="navbar-tool-label-lg">Custom Mock Test</span>

@@ -872,9 +872,11 @@ export const CURRICULUM = [
   {
     subjectId: 3, classLevel: 12, orderIndex: 30, name: 'Organisms and Populations',
     topics: [
-      'Populations Attributes (Age Pyramids, Birth/Death Rates)',
+      'Organisms & Responses to Abiotic Factors',
+      'Adaptations (Morphological, Physiological & Behavioural)',
+      'Population Attributes (Age Pyramids, Birth & Death Rates)',
       'Population Growth Models (Exponential & Logistic Equations)',
-      'Population Interactions (Mutualism, Competition, Predation, Parasitism, Commensalism, Amensalism)',
+      'Population Interactions (Mutualism, Competition, Predation, Parasitism, Commensalism)',
     ],
   },
   {
@@ -889,9 +891,11 @@ export const CURRICULUM = [
   {
     subjectId: 3, classLevel: 12, orderIndex: 32, name: 'Biodiversity and Conservation',
     topics: [
-      'Levels & Patterns of Biodiversity (Latitudinal Gradient & Species-Area Relationship)',
-      'Importance & Loss of Biodiversity (Evil Quartet)',
-      'In-Situ & Ex-Situ Conservation (Hotspots, Biosphere Reserves, Sacred Groves)',
+      'Levels of Biodiversity (Genetic, Species & Ecological)',
+      'Patterns of Biodiversity (Latitudinal Gradient & Species-Area Relationship)',
+      'Importance & Loss of Biodiversity (The Evil Quartet)',
+      'Biodiversity Conservation Strategies (In-Situ & Ex-Situ)',
+      'Hotspots, Biosphere Reserves, National Parks & Sacred Groves',
     ],
   },
 ];

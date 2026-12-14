@@ -16,6 +16,7 @@ import 'features/dashboard/presentation/dashboard_screen.dart';
 import 'features/doubts/presentation/doubt_solver_screen.dart';
 import 'features/ncert/presentation/ncert_reader_screen.dart';
 import 'features/ncert/presentation/ncert_one_liners_screen.dart';
+import 'features/dpp/presentation/dpp_screen.dart';
 import 'features/omr/presentation/omr_scanner_screen.dart';
 import 'features/battleground/presentation/battleground_screen.dart';
 import 'features/mistakes/presentation/mistake_notebook_screen.dart';
@@ -374,7 +375,7 @@ class _NeetV2AppState extends State<NeetV2App> with WidgetsBindingObserver {
                             Navigator.push(
                               scaffoldCtx,
                               MaterialPageRoute(
-                                builder: (_) => const NativeTestConfigureScreen(initialType: 'chapter'),
+                                builder: (_) => const NativeDppScreen(),
                               ),
                             );
                           },

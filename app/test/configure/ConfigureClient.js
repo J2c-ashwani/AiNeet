@@ -184,6 +184,18 @@ export default function ConfigureClient() {
                     <p className="page-subtitle">Configure your test and start practicing</p>
                 </div>
 
+                <Card style={{ marginBottom: 20, padding: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+                    <div>
+                        <div style={{ fontWeight: 800 }}>Studied a chapter for the first time?</div>
+                        <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+                            Solve untimed Chapterwise DPP (Easy, Medium, Hard) with instant NCERT solutions before taking timed mock tests.
+                        </div>
+                    </div>
+                    <Link href="/dpp">
+                        <Button variant="secondary" size="sm">Open Chapterwise DPP →</Button>
+                    </Link>
+                </Card>
+
                 {error && (
                     <Card style={{ padding: '12px 16px', border: '1px solid rgba(239,68,68,0.3)', marginBottom: 20 }}>
                         {error}

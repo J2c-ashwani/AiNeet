@@ -5,6 +5,7 @@ import '../../../core/api/api_client.dart';
 import '../data/live_syllabus_fallback.dart';
 import 'test_engine_screen.dart';
 import 'test_results_screen.dart';
+import '../../dpp/presentation/dpp_screen.dart';
 
 class NativeTestConfigureScreen extends StatefulWidget {
   final String initialType;
@@ -408,6 +409,51 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
                     ],
                   ),
                 ),
+
+              // Chapterwise 3-Level DPP Callout for First-Time Practice
+              Container(
+                margin: const EdgeInsets.only(bottom: 18),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: NeetTokens.accentSecondary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(NeetTokens.radiusMd),
+                  border: Border.all(color: NeetTokens.accentSecondary.withValues(alpha: 0.35)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.layers_rounded, color: NeetTokens.accentSecondary, size: 24),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Studied a new chapter? Practice DPP first!',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: NeetTokens.textPrimary),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Solve Level 1 (Easy), 2 (Medium) & 3 (Hard) with instant NCERT solutions.',
+                            style: TextStyle(fontSize: 11, color: NeetTokens.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const NativeDppScreen()),
+                        );
+                      },
+                      child: const Text(
+                        'Open DPP →',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: NeetTokens.accentSecondary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
 
               // Section 1: Test Type
               const Text(
@@ -1178,13 +1224,18 @@ class _NativeTestConfigureScreenState extends State<NativeTestConfigureScreen> {
   }
 
   Widget _buildQuestionCountSelector() {
+    final isPyqMode = _testType == 'pyq';
     final options = [
       {'count': 10, 'label': '10 Qs', 'sub': '40 Marks • 15m'},
       {'count': 20, 'label': '20 Qs', 'sub': '80 Marks • 30m'},
       {'count': 45, 'label': '45 Qs', 'sub': '180 Marks • 45m'},
       {'count': 90, 'label': '90 Qs', 'sub': '360 Marks • 90m'},
       {'count': 180, 'label': '180 Qs', 'sub': '720 Marks • 180m (Full NEET)'},
-      {'count': 200, 'label': '200 Qs', 'sub': '720 Marks • 200m (NTA Pattern)'},
+      {
+        'count': 200,
+        'label': isPyqMode ? 'All Chapter PYQs' : '200 Qs',
+        'sub': isPyqMode ? 'Open all PYQs up to 200' : '720 Marks • 200m (NTA Pattern)',
+      },
     ];
 
     return Wrap(

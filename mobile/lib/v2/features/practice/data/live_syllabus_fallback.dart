@@ -1,4 +1,4 @@
-/// Auto-synced from Postgres live syllabus (subjects=3, chapters=80, topics=796).
+/// Auto-synced from Postgres live syllabus (subjects=3, chapters=80, topics=648).
 /// Do NOT invent synthetic IDs here — all IDs correspond 1:1 to public.subjects/chapters/topics.
 const List<Map<String, dynamic>> kLiveSyllabusFallback = [
   {
@@ -1087,12 +1087,12 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         "name": "Magnetism and Matter",
         "class_level": 12,
         "order_index": 19,
-        "question_count": 27,
+        "question_count": 28,
         "one_liner_count": 14,
         "question_counts": {
           "easy": 10,
           "medium": 10,
-          "hard": 7
+          "hard": 8
         },
         "topics": [
           {
@@ -1128,7 +1128,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1028,
             "name": "Bar Magnet (Magnetic Dipole Moment, Field & Torque)",
-            "question_count": 3
+            "question_count": 4
           },
           {
             "id": 1029,
@@ -1392,12 +1392,12 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         "name": "Wave Optics",
         "class_level": 12,
         "order_index": 24,
-        "question_count": 32,
+        "question_count": 33,
         "one_liner_count": 14,
         "question_counts": {
           "easy": 10,
           "medium": 15,
-          "hard": 7
+          "hard": 8
         },
         "topics": [
           {
@@ -1428,7 +1428,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1051,
             "name": "Coherent Sources & Interference (Intensity & Phase Difference)",
-            "question_count": 5
+            "question_count": 6
           },
           {
             "id": 1052,
@@ -2395,12 +2395,12 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         "name": "Solutions",
         "class_level": 12,
         "order_index": 10,
-        "question_count": 38,
+        "question_count": 39,
         "one_liner_count": 14,
         "question_counts": {
           "easy": 10,
           "medium": 21,
-          "hard": 7
+          "hard": 8
         },
         "topics": [
           {
@@ -2431,7 +2431,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1131,
             "name": "Concentration Expression of Binary Solutions",
-            "question_count": 5
+            "question_count": 6
           },
           {
             "id": 1132,
@@ -3197,24 +3197,9 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 338,
-            "name": "Diversity in the Living World",
-            "question_count": 17
-          },
-          {
-            "id": 339,
-            "name": "Taxonomic Categories",
-            "question_count": 1
-          },
-          {
-            "id": 340,
-            "name": "Taxonomical Aids",
-            "question_count": 3
-          },
-          {
             "id": 1193,
             "name": "Characteristics of Living Organisms & Diversity",
-            "question_count": 2
+            "question_count": 19
           },
           {
             "id": 1194,
@@ -3224,12 +3209,12 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1195,
             "name": "Taxonomic Categories & Hierarchy (Species to Kingdom)",
-            "question_count": 4
+            "question_count": 5
           },
           {
             "id": 1196,
             "name": "Taxonomical Aids & Herbariums / Botanical Gardens",
-            "question_count": 3
+            "question_count": 6
           }
         ]
       },
@@ -3247,54 +3232,29 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 341,
-            "name": "Introduction",
-            "question_count": 1
-          },
-          {
-            "id": 342,
-            "name": "Kingdom Monera",
-            "question_count": 4
-          },
-          {
-            "id": 343,
-            "name": "Kingdom Protista",
-            "question_count": 4
-          },
-          {
-            "id": 344,
-            "name": "Kingdom Fungi",
-            "question_count": 4
-          },
-          {
-            "id": 345,
-            "name": "Kingdom Animalia",
-            "question_count": 1
-          },
-          {
             "id": 346,
             "name": "Viruses, Viroids, Prions & Lichens",
-            "question_count": 9
+            "question_count": 10
           },
           {
             "id": 1197,
             "name": "Kingdom Systems (Two to Five Kingdom Classification)",
-            "question_count": 2
+            "question_count": 3
           },
           {
             "id": 1198,
             "name": "Kingdom Monera (Archaebacteria, Eubacteria & Mycoplasma)",
-            "question_count": 10
+            "question_count": 14
           },
           {
             "id": 1199,
             "name": "Kingdom Protista (Chrysophytes, Dinoflagellates, Euglenoids, Slime Moulds, Protozoans)",
-            "question_count": 4
+            "question_count": 8
           },
           {
             "id": 1200,
             "name": "Kingdom Fungi (Phycomycetes, Ascomycetes, Basidiomycetes, Deuteromycetes)",
-            "question_count": 7
+            "question_count": 11
           }
         ]
       },
@@ -3312,59 +3272,29 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 208,
-            "name": "Algae",
-            "question_count": 5
-          },
-          {
-            "id": 209,
-            "name": "Bryophytes",
-            "question_count": 1
-          },
-          {
-            "id": 210,
-            "name": "Pteridophytes",
-            "question_count": 3
-          },
-          {
-            "id": 211,
-            "name": "Gymnosperms",
-            "question_count": 6
-          },
-          {
-            "id": 212,
-            "name": "Angiosperms",
-            "question_count": 3
-          },
-          {
-            "id": 337,
-            "name": "Plant Life Cycles",
-            "question_count": 4
-          },
-          {
             "id": 1201,
             "name": "Systems of Classification (Artificial, Natural & Phylogenetic)",
-            "question_count": 1
+            "question_count": 4
           },
           {
             "id": 1202,
             "name": "Algae (Chlorophyceae, Phaeophyceae & Rhodophyceae)",
-            "question_count": 20
+            "question_count": 25
           },
           {
             "id": 1203,
             "name": "Bryophytes (Liverworts & Mosses)",
-            "question_count": 4
+            "question_count": 5
           },
           {
             "id": 1204,
             "name": "Pteridophytes (Classes, Heterospory & Seed Habit)",
-            "question_count": 3
+            "question_count": 6
           },
           {
             "id": 1205,
             "name": "Gymnosperms & Plant Life Cycles",
-            "question_count": 5
+            "question_count": 15
           }
         ]
       },
@@ -3382,44 +3312,14 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 308,
-            "name": "Basis of Classification",
-            "question_count": 3
-          },
-          {
-            "id": 309,
-            "name": "Porifera, Coelenterata, Ctenophora, Platyhelminthes & Aschelminthes",
-            "question_count": 2
-          },
-          {
-            "id": 310,
-            "name": "Annelida, Arthropoda, Mollusca & Echinodermata",
-            "question_count": 6
-          },
-          {
-            "id": 311,
-            "name": "Hemichordata & Chordata",
-            "question_count": 4
-          },
-          {
-            "id": 312,
-            "name": "Cyclostomata, Chondrichthyes & Osteichthyes",
-            "question_count": 5
-          },
-          {
-            "id": 313,
-            "name": "Amphibia, Reptilia, Aves & Mammalia",
-            "question_count": 8
-          },
-          {
             "id": 1206,
             "name": "Basis of Classification (Symmetry, Coelom, Segmentation & Notochord)",
-            "question_count": 2
+            "question_count": 5
           },
           {
             "id": 1207,
             "name": "Porifera, Coelenterata (Cnidaria) & Ctenophora",
-            "question_count": 6
+            "question_count": 8
           },
           {
             "id": 1208,
@@ -3429,17 +3329,17 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1209,
             "name": "Arthropoda, Mollusca, Echinodermata & Hemichordata",
-            "question_count": 6
+            "question_count": 16
           },
           {
             "id": 1210,
             "name": "Chordata (Urochordata, Cephalochordata & Cyclostomata)",
-            "question_count": 4
+            "question_count": 9
           },
           {
             "id": 1211,
             "name": "Vertebrata Classes (Pisces, Amphibia, Reptilia, Aves, Mammalia)",
-            "question_count": 5
+            "question_count": 13
           }
         ]
       },
@@ -3457,49 +3357,14 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 347,
-            "name": "The Root",
-            "question_count": 5
-          },
-          {
-            "id": 348,
-            "name": "The Stem",
-            "question_count": 1
-          },
-          {
-            "id": 349,
-            "name": "The Leaf",
-            "question_count": 1
-          },
-          {
-            "id": 350,
-            "name": "The Flower",
-            "question_count": 1
-          },
-          {
-            "id": 351,
-            "name": "The Fruit",
-            "question_count": 4
-          },
-          {
-            "id": 352,
-            "name": "The Seed",
-            "question_count": 3
-          },
-          {
-            "id": 353,
-            "name": "Description of Familes-Fabaceae, Solanaceae, Liliaceae",
-            "question_count": 6
-          },
-          {
             "id": 1212,
             "name": "Root Systems, Regions & Modifications",
-            "question_count": 5
+            "question_count": 11
           },
           {
             "id": 1213,
             "name": "Stem & Leaf (Phyllotaxy, Venation & Modifications)",
-            "question_count": 6
+            "question_count": 7
           },
           {
             "id": 1214,
@@ -3509,7 +3374,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1215,
             "name": "The Flower (Symmetry, Position of Ovary & Aestivation)",
-            "question_count": 12
+            "question_count": 13
           },
           {
             "id": 1216,
@@ -3519,7 +3384,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1217,
             "name": "Fruit, Monocot/Dicot Seed & Floral Formula (Solanaceae, Brassicaceae, Fabaceae, Liliaceae)",
-            "question_count": 3
+            "question_count": 16
           }
         ]
       },
@@ -3537,34 +3402,9 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 354,
-            "name": "Meristematic Tissues",
-            "question_count": 2
-          },
-          {
-            "id": 355,
-            "name": "Permanent Tissues",
-            "question_count": 2
-          },
-          {
-            "id": 356,
-            "name": "Tissue System",
-            "question_count": 1
-          },
-          {
-            "id": 357,
-            "name": "Anatomy of Dicot & Monocot Plants",
-            "question_count": 1
-          },
-          {
-            "id": 358,
-            "name": "Secondary Growth",
-            "question_count": 5
-          },
-          {
             "id": 1218,
             "name": "Meristematic & Simple Permanent Tissues",
-            "question_count": 2
+            "question_count": 6
           },
           {
             "id": 1219,
@@ -3574,17 +3414,17 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1220,
             "name": "Tissue Systems (Epidermal, Ground & Vascular)",
-            "question_count": 4
+            "question_count": 5
           },
           {
             "id": 1221,
             "name": "Anatomy of Dicot & Monocot Root, Stem & Leaf",
-            "question_count": 7
+            "question_count": 8
           },
           {
             "id": 1222,
             "name": "Secondary Growth (Vascular Cambium & Cork Cambium)",
-            "question_count": 14
+            "question_count": 19
           }
         ]
       },
@@ -3602,34 +3442,9 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 287,
-            "name": "Epithelial & Connective Tissue",
-            "question_count": 1
-          },
-          {
-            "id": 288,
-            "name": "Muscle Tissue & Neural Tissue",
-            "question_count": 2
-          },
-          {
-            "id": 289,
-            "name": "Earthworm",
-            "question_count": 1
-          },
-          {
-            "id": 290,
-            "name": "Cockroach",
-            "question_count": 15
-          },
-          {
-            "id": 291,
-            "name": "Frog",
-            "question_count": 1
-          },
-          {
             "id": 1223,
             "name": "Epithelial Tissue (Simple, Compound, Glandular & Cell Junctions)",
-            "question_count": 6
+            "question_count": 23
           },
           {
             "id": 1224,
@@ -3639,12 +3454,12 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1225,
             "name": "Muscular & Neural Tissue",
-            "question_count": 1
+            "question_count": 3
           },
           {
             "id": 1226,
             "name": "Morphology & Anatomy of Frog (Digestive, Circulatory, Nervous, Reproductive)",
-            "question_count": 4
+            "question_count": 5
           }
         ]
       },
@@ -3662,44 +3477,14 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 328,
-            "name": "An Overview of Cell and Cell Theory",
-            "question_count": 3
-          },
-          {
-            "id": 329,
-            "name": "Prokaryotic Cells",
-            "question_count": 5
-          },
-          {
-            "id": 330,
-            "name": "Endomembrane System",
-            "question_count": 3
-          },
-          {
-            "id": 331,
-            "name": "Mitochondria, Plastids, Ribosomes",
-            "question_count": 6
-          },
-          {
-            "id": 332,
-            "name": "Cytoskeleton, Cilia and Flagella, Centrosome and Centrioles",
-            "question_count": 2
-          },
-          {
-            "id": 333,
-            "name": "Nucleus and Microbodies",
-            "question_count": 3
-          },
-          {
             "id": 1227,
             "name": "Cell Theory & Overview of Prokaryotic vs Eukaryotic Cells",
-            "question_count": 2
+            "question_count": 10
           },
           {
             "id": 1228,
             "name": "Prokaryotic Cell (Cell Envelope, Mesosomes, Ribosomes & Inclusion Bodies)",
-            "question_count": 11
+            "question_count": 14
           },
           {
             "id": 1229,
@@ -3709,17 +3494,17 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1230,
             "name": "Endomembrane System (ER, Golgi, Lysosomes & Vacuoles)",
-            "question_count": 12
+            "question_count": 15
           },
           {
             "id": 1231,
             "name": "Mitochondria & Plastids",
-            "question_count": 5
+            "question_count": 11
           },
           {
             "id": 1232,
             "name": "Ribosomes, Cytoskeleton, Cilia/Flagella, Centrosome & Nucleus (Chromosomes)",
-            "question_count": 7
+            "question_count": 9
           }
         ]
       },
@@ -3737,44 +3522,19 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 238,
-            "name": "Enzymes",
-            "question_count": 1
-          },
-          {
-            "id": 292,
-            "name": "Analysis of Chemical Composition",
-            "question_count": 2
-          },
-          {
-            "id": 293,
-            "name": "Primary & Secondary Metabolites",
-            "question_count": 2
-          },
-          {
-            "id": 294,
-            "name": "Biomacromolecules & Proteins",
-            "question_count": 4
-          },
-          {
-            "id": 295,
-            "name": "Polysaccharides, Nucleic Acids & Types of Bond",
-            "question_count": 5
-          },
-          {
             "id": 1233,
             "name": "Primary & Secondary Metabolites & Micromolecules",
-            "question_count": 6
+            "question_count": 10
           },
           {
             "id": 1234,
             "name": "Amino Acids & Proteins (Primary to Quaternary Structure)",
-            "question_count": 5
+            "question_count": 9
           },
           {
             "id": 1235,
             "name": "Polysaccharides & Nucleic Acids",
-            "question_count": 7
+            "question_count": 12
           },
           {
             "id": 1236,
@@ -3784,7 +3544,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1237,
             "name": "Enzymes (Mechanism, Km, Factors, Inhibition & Classification)",
-            "question_count": 8
+            "question_count": 9
           }
         ]
       },
@@ -3802,24 +3562,9 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 334,
-            "name": "Cell Cycle",
-            "question_count": 2
-          },
-          {
-            "id": 335,
-            "name": "Mitosis",
-            "question_count": 0
-          },
-          {
-            "id": 336,
-            "name": "Meiosis",
-            "question_count": 0
-          },
-          {
             "id": 1238,
             "name": "Phases of Cell Cycle (G1, S, G2, G0 Quiescent Stage)",
-            "question_count": 19
+            "question_count": 21
           },
           {
             "id": 1239,
@@ -3852,44 +3597,14 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 363,
-            "name": "Experiments of Photosynthesis",
-            "question_count": 2
-          },
-          {
-            "id": 364,
-            "name": "Location & Pigments of Photosynthesis",
-            "question_count": 4
-          },
-          {
-            "id": 365,
-            "name": "Light Reaction & Electron Transport",
-            "question_count": 1
-          },
-          {
-            "id": 366,
-            "name": "Where are ATP & NADPH Used?",
-            "question_count": 0
-          },
-          {
-            "id": 367,
-            "name": "C4 Pathway & Photorespiration",
-            "question_count": 1
-          },
-          {
-            "id": 368,
-            "name": "Factors Affecting Photosynthesis",
-            "question_count": 0
-          },
-          {
             "id": 1242,
             "name": "Early Experiments & Site of Photosynthesis (Pigments)",
-            "question_count": 2
+            "question_count": 8
           },
           {
             "id": 1243,
             "name": "Light Reaction (PS I, PS II, Electron Transport & Photophosphorylation)",
-            "question_count": 7
+            "question_count": 8
           },
           {
             "id": 1244,
@@ -3904,7 +3619,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1246,
             "name": "Hatch and Slack Pathway (C4 Plants) & Photorespiration (C2)",
-            "question_count": 9
+            "question_count": 10
           },
           {
             "id": 1247,
@@ -3927,29 +3642,9 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 359,
-            "name": "Glycolysis & Fermentation",
-            "question_count": 5
-          },
-          {
-            "id": 360,
-            "name": "Aerobic Respiration",
-            "question_count": 2
-          },
-          {
-            "id": 361,
-            "name": "Respiratory Balance Sheet & Amphibolic Pathway",
-            "question_count": 3
-          },
-          {
-            "id": 362,
-            "name": "Respiratory Quotient",
-            "question_count": 3
-          },
-          {
             "id": 1248,
             "name": "Glycolysis (EMP Pathway) & Fermentation",
-            "question_count": 3
+            "question_count": 10
           },
           {
             "id": 1249,
@@ -3964,7 +3659,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1251,
             "name": "Respiratory Balance Sheet, Amphibolic Pathway & Respiratory Quotient (RQ)",
-            "question_count": 2
+            "question_count": 8
           }
         ]
       },
@@ -3982,34 +3677,14 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 369,
-            "name": "Growth",
-            "question_count": 1
-          },
-          {
-            "id": 370,
-            "name": "Differentiation, Dedifferentiation, Redifferentiation and Development",
-            "question_count": 4
-          },
-          {
-            "id": 371,
-            "name": "Plant Growth Regulators",
-            "question_count": 5
-          },
-          {
-            "id": 372,
-            "name": "Photoperiodism, Vernalisation, Seed Dormancy",
-            "question_count": 5
-          },
-          {
             "id": 1252,
             "name": "Growth Phases, Arithmetic/Geometric Growth & Differentiation/Dedifferentiation",
-            "question_count": 5
+            "question_count": 10
           },
           {
             "id": 1253,
             "name": "Plant Growth Regulators (Auxins & Gibberellins)",
-            "question_count": 13
+            "question_count": 18
           },
           {
             "id": 1254,
@@ -4019,7 +3694,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1255,
             "name": "Photoperiodism & Vernalisation",
-            "question_count": 0
+            "question_count": 5
           }
         ]
       },
@@ -4037,39 +3712,19 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 296,
-            "name": "Mechanism of Breathing",
-            "question_count": 3
-          },
-          {
-            "id": 297,
-            "name": "Respiratory Volumes & Capacities",
-            "question_count": 5
-          },
-          {
-            "id": 298,
-            "name": "Exchange and Transport of Gases",
-            "question_count": 1
-          },
-          {
-            "id": 299,
-            "name": "Regulation & Disorders of Respiratory System",
-            "question_count": 2
-          },
-          {
             "id": 1256,
             "name": "Human Respiratory System & Mechanism of Breathing",
-            "question_count": 2
+            "question_count": 7
           },
           {
             "id": 1257,
             "name": "Respiratory Volumes and Capacities",
-            "question_count": 2
+            "question_count": 7
           },
           {
             "id": 1258,
             "name": "Exchange of Gases (Alveolar & Tissue Partial Pressures)",
-            "question_count": 4
+            "question_count": 5
           },
           {
             "id": 1259,
@@ -4097,26 +3752,6 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 300,
-            "name": "Blood and Lymph",
-            "question_count": 2
-          },
-          {
-            "id": 301,
-            "name": "Circulatory Pathways",
-            "question_count": 4
-          },
-          {
-            "id": 302,
-            "name": "Double Circulation & Regulation of Cardiac Activity",
-            "question_count": 2
-          },
-          {
-            "id": 303,
-            "name": "Disorders of Circulatory System",
-            "question_count": 1
-          },
-          {
             "id": 1261,
             "name": "Blood Plasma, Formed Elements (RBC, WBC Types, Platelets) & Blood Groups (ABO, Rh)",
             "question_count": 12
@@ -4124,7 +3759,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1262,
             "name": "Coagulation of Blood & Lymph",
-            "question_count": 3
+            "question_count": 5
           },
           {
             "id": 1263,
@@ -4139,7 +3774,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1265,
             "name": "Regulation of Cardiac Activity & Circulatory Disorders",
-            "question_count": 1
+            "question_count": 8
           }
         ]
       },
@@ -4157,34 +3792,14 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 304,
-            "name": "Excretory Organs & Human Excretory System",
-            "question_count": 4
-          },
-          {
-            "id": 305,
-            "name": "Urine Formation & Function of Tubules",
-            "question_count": 1
-          },
-          {
-            "id": 306,
-            "name": "Mechanism of Concentration, Regulation & Micturition",
-            "question_count": 2
-          },
-          {
-            "id": 307,
-            "name": "Role of Other Organs & Excretory Disorders",
-            "question_count": 3
-          },
-          {
             "id": 1266,
             "name": "Modes of Excretion (Ammonotelism, Ureotelism, Uricotelism) & Human Excretory System",
-            "question_count": 4
+            "question_count": 11
           },
           {
             "id": 1267,
             "name": "Structure of Nephron & Urine Formation (Glomerular Filtration)",
-            "question_count": 4
+            "question_count": 5
           },
           {
             "id": 1268,
@@ -4194,7 +3809,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1269,
             "name": "Counter-Current Mechanism & Concentration of Filtrate",
-            "question_count": 3
+            "question_count": 5
           },
           {
             "id": 1270,
@@ -4217,29 +3832,9 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 319,
-            "name": "Types of Movement & Muscle",
-            "question_count": 1
-          },
-          {
-            "id": 320,
-            "name": "Skeletal System",
-            "question_count": 1
-          },
-          {
-            "id": 321,
-            "name": "Joints",
-            "question_count": 2
-          },
-          {
-            "id": 322,
-            "name": "Disorders of Muscular & Skeletal System",
-            "question_count": 4
-          },
-          {
             "id": 1271,
             "name": "Types of Movement & Structure of Skeletal Muscle (Sarcomere, Actin, Myosin)",
-            "question_count": 3
+            "question_count": 9
           },
           {
             "id": 1272,
@@ -4259,7 +3854,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1275,
             "name": "Joints (Fibrous, Cartilaginous, Synovial) & Disorders (Myasthenia, Tetany, Arthritis, Gout)",
-            "question_count": 14
+            "question_count": 16
           }
         ]
       },
@@ -4277,31 +3872,6 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 314,
-            "name": "Neural System, Human Neural System & Neuron",
-            "question_count": 4
-          },
-          {
-            "id": 315,
-            "name": "Central Nervous System & Reflex Action",
-            "question_count": 2
-          },
-          {
-            "id": 316,
-            "name": "Reflex Action & Reflex Arc",
-            "question_count": 1
-          },
-          {
-            "id": 317,
-            "name": "Sensory Organs - Eye",
-            "question_count": 6
-          },
-          {
-            "id": 318,
-            "name": "Sensory Organs - Ear",
-            "question_count": 3
-          },
-          {
             "id": 1276,
             "name": "Neuron Structure, Types & Generation/Conduction of Nerve Impulse",
             "question_count": 1
@@ -4314,12 +3884,12 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1278,
             "name": "Central Nervous System (Forebrain, Midbrain, Hindbrain & Reflex Arc)",
-            "question_count": 5
+            "question_count": 12
           },
           {
             "id": 1279,
             "name": "Sensory Organs (Eye & Ear Anatomy and Mechanism)",
-            "question_count": 3
+            "question_count": 12
           }
         ]
       },
@@ -4337,54 +3907,29 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 323,
-            "name": "Hypothalamus, Pituitary Gland & Pineal Gland",
-            "question_count": 7
-          },
-          {
-            "id": 324,
-            "name": "Thyroid, Parathyroid & Thymus",
-            "question_count": 3
-          },
-          {
-            "id": 325,
-            "name": "Adrenal Gland & Pancreas",
-            "question_count": 5
-          },
-          {
-            "id": 326,
-            "name": "Testis, Ovary & Hormones of Heart, Kidney & GI Tract",
-            "question_count": 3
-          },
-          {
-            "id": 327,
-            "name": "Mechanism of Hormone Action",
-            "question_count": 2
-          },
-          {
             "id": 1280,
             "name": "Hypothalamus & Pituitary Gland Hormones",
-            "question_count": 2
+            "question_count": 9
           },
           {
             "id": 1281,
             "name": "Pineal, Thyroid, Parathyroid & Thymus Glands",
-            "question_count": 5
+            "question_count": 8
           },
           {
             "id": 1282,
             "name": "Adrenal Gland (Cortex & Medulla) & Pancreas (Insulin/Glucagon)",
-            "question_count": 7
+            "question_count": 12
           },
           {
             "id": 1283,
             "name": "Testis, Ovary, Heart/Kidney/GI Tract Hormones",
-            "question_count": 5
+            "question_count": 8
           },
           {
             "id": 1284,
             "name": "Mechanism of Hormone Action (Membrane vs Nuclear Receptors) & Disorders",
-            "question_count": 2
+            "question_count": 4
           }
         ]
       },
@@ -4402,29 +3947,9 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 406,
-            "name": "Flower and Pre-fertilisation",
-            "question_count": 3
-          },
-          {
-            "id": 407,
-            "name": "Double Fertilisation",
-            "question_count": 3
-          },
-          {
-            "id": 408,
-            "name": "Post Fertilisation",
-            "question_count": 3
-          },
-          {
-            "id": 409,
-            "name": "Apomixis and Polyembryony",
-            "question_count": 2
-          },
-          {
             "id": 1285,
             "name": "Pre-Fertilisation (Stamen, Microsporogenesis & Pollen Grain)",
-            "question_count": 9
+            "question_count": 15
           },
           {
             "id": 1286,
@@ -4439,12 +3964,12 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1288,
             "name": "Pollen-Pistil Interaction & Double Fertilisation (Triple Fusion)",
-            "question_count": 2
+            "question_count": 5
           },
           {
             "id": 1289,
             "name": "Endosperm, Embryo, Seed, Fruit, Apomixis & Polyembryony",
-            "question_count": 11
+            "question_count": 13
           }
         ]
       },
@@ -4462,64 +3987,29 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 283,
-            "name": "Gametogenesis",
-            "question_count": 5
-          },
-          {
-            "id": 431,
-            "name": "Male Reproductive System",
-            "question_count": 4
-          },
-          {
-            "id": 432,
-            "name": "Female Reproductive System",
-            "question_count": 5
-          },
-          {
-            "id": 433,
-            "name": "Menstrual Cycle",
-            "question_count": 1
-          },
-          {
-            "id": 434,
-            "name": "Fertilisation and Implantation",
-            "question_count": 4
-          },
-          {
-            "id": 435,
-            "name": "Pregnancy and Embryonic Development",
-            "question_count": 1
-          },
-          {
-            "id": 436,
-            "name": "Parturition and Lactation",
-            "question_count": 1
-          },
-          {
             "id": 1290,
             "name": "Male Reproductive System & Spermatogenesis",
-            "question_count": 3
+            "question_count": 12
           },
           {
             "id": 1291,
             "name": "Female Reproductive System & Oogenesis",
-            "question_count": 5
+            "question_count": 10
           },
           {
             "id": 1292,
             "name": "Menstrual Cycle (Hormonal Control & Phases)",
-            "question_count": 5
+            "question_count": 6
           },
           {
             "id": 1293,
             "name": "Fertilisation, Cleavage & Implantation",
-            "question_count": 4
+            "question_count": 8
           },
           {
             "id": 1294,
             "name": "Pregnancy, Placenta, Parturition & Lactation",
-            "question_count": 6
+            "question_count": 8
           }
         ]
       },
@@ -4537,34 +4027,14 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 410,
-            "name": "Reproductive Health Problems and Strategies",
-            "question_count": 2
-          },
-          {
-            "id": 411,
-            "name": "Population Stabilisation and Birth Control",
-            "question_count": 1
-          },
-          {
-            "id": 412,
-            "name": "Medical Termination of Pregnancy And Sexual Transmitted Diseases",
-            "question_count": 7
-          },
-          {
-            "id": 413,
-            "name": "Infertility",
-            "question_count": 1
-          },
-          {
             "id": 1295,
             "name": "Population Explosion & Birth Control (Natural, Barrier, IUDs, Oral Pills, Surgical)",
-            "question_count": 19
+            "question_count": 20
           },
           {
             "id": 1296,
             "name": "MTP (Medical Termination of Pregnancy) & Amniocentesis",
-            "question_count": 5
+            "question_count": 12
           },
           {
             "id": 1297,
@@ -4574,7 +4044,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1298,
             "name": "Infertility & Assisted Reproductive Technologies (IVF-ET, ZIFT, GIFT, ICSI, IUI)",
-            "question_count": 8
+            "question_count": 11
           }
         ]
       },
@@ -4592,39 +4062,9 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 400,
-            "name": "Mendal's Laws of Inheritance And Inheritance of One Gene",
-            "question_count": 11
-          },
-          {
-            "id": 401,
-            "name": "Inheritance of Two Genes",
-            "question_count": 1
-          },
-          {
-            "id": 402,
-            "name": "Chromosomal Theory of Inheritance",
-            "question_count": 0
-          },
-          {
-            "id": 403,
-            "name": "Linkage and Recombination, Polygenic Inheritance and Pleiotropy",
-            "question_count": 4
-          },
-          {
-            "id": 404,
-            "name": "Sex Determination And Mutation",
-            "question_count": 1
-          },
-          {
-            "id": 405,
-            "name": "Genetic Disorders",
-            "question_count": 9
-          },
-          {
             "id": 1299,
             "name": "Mendel's Laws of Inheritance (Monohybrid & Dihybrid Crosses)",
-            "question_count": 2
+            "question_count": 14
           },
           {
             "id": 1300,
@@ -4634,17 +4074,17 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1301,
             "name": "Chromosomal Theory of Inheritance, Linkage & Recombination",
-            "question_count": 8
+            "question_count": 12
           },
           {
             "id": 1302,
             "name": "Sex Determination (Humans, Birds, Honey Bee)",
-            "question_count": 2
+            "question_count": 3
           },
           {
             "id": 1303,
             "name": "Mutation, Pedigree Analysis & Mendelian Disorders (Haemophilia, Sickle Cell, Thalassemia)",
-            "question_count": 5
+            "question_count": 14
           },
           {
             "id": 1304,
@@ -4667,79 +4107,39 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 392,
-            "name": "DNA",
-            "question_count": 5
-          },
-          {
-            "id": 393,
-            "name": "The Search For Genetic Material And RNA World",
-            "question_count": 7
-          },
-          {
-            "id": 394,
-            "name": "Replication",
-            "question_count": 1
-          },
-          {
-            "id": 395,
-            "name": "Transcription",
-            "question_count": 2
-          },
-          {
-            "id": 396,
-            "name": "Genetic Code",
-            "question_count": 3
-          },
-          {
-            "id": 397,
-            "name": "Translation",
-            "question_count": 1
-          },
-          {
-            "id": 398,
-            "name": "Regulation of Gene Expression",
-            "question_count": 1
-          },
-          {
-            "id": 399,
-            "name": "Human Genome Project And DNA Fingerprinting",
-            "question_count": 2
-          },
-          {
             "id": 1305,
             "name": "Structure of DNA & Packaging (Nucleosome)",
-            "question_count": 10
+            "question_count": 15
           },
           {
             "id": 1306,
             "name": "Search for Genetic Material (Griffith, Avery, Hershey-Chase)",
-            "question_count": 3
+            "question_count": 10
           },
           {
             "id": 1307,
             "name": "DNA Replication (Meselson-Stahl & Enzymes)",
-            "question_count": 6
+            "question_count": 7
           },
           {
             "id": 1308,
             "name": "Transcription (Prokaryotes & Eukaryotes Splicing/Capping/Tailing)",
-            "question_count": 12
+            "question_count": 14
           },
           {
             "id": 1309,
             "name": "Genetic Code & Translation (Protein Synthesis)",
-            "question_count": 5
+            "question_count": 9
           },
           {
             "id": 1310,
             "name": "Regulation of Gene Expression (Lac Operon)",
-            "question_count": 7
+            "question_count": 8
           },
           {
             "id": 1311,
             "name": "Human Genome Project (HGP) & DNA Fingerprinting (VNTR)",
-            "question_count": 13
+            "question_count": 15
           }
         ]
       },
@@ -4757,44 +4157,14 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 425,
-            "name": "Origin of Life & Theories of Evolution",
-            "question_count": 5
-          },
-          {
-            "id": 426,
-            "name": "Evidences of Evolution",
-            "question_count": 1
-          },
-          {
-            "id": 427,
-            "name": "Adaptive Radiation",
-            "question_count": 1
-          },
-          {
-            "id": 428,
-            "name": "Biological Evolution And Mechanism of Evolution",
-            "question_count": 8
-          },
-          {
-            "id": 429,
-            "name": "Hardy-Weinberg Principle",
-            "question_count": 1
-          },
-          {
-            "id": 430,
-            "name": "Human Evolution",
-            "question_count": 2
-          },
-          {
             "id": 1312,
             "name": "Origin of Life (Oparin-Haldane & Miller Experiment)",
-            "question_count": 2
+            "question_count": 7
           },
           {
             "id": 1313,
             "name": "Evidences for Evolution (Paleontological, Homologous, Analogous, Embryological)",
-            "question_count": 13
+            "question_count": 22
           },
           {
             "id": 1314,
@@ -4804,17 +4174,17 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1315,
             "name": "Adaptive Radiation & Industrial Melanism",
-            "question_count": 5
+            "question_count": 6
           },
           {
             "id": 1316,
             "name": "Hardy-Weinberg Principle & Factors Affecting Equilibrium",
-            "question_count": 6
+            "question_count": 7
           },
           {
             "id": 1317,
             "name": "Origin and Evolution of Man",
-            "question_count": 4
+            "question_count": 6
           }
         ]
       },
@@ -4832,26 +4202,6 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 373,
-            "name": "Common Disease in Humans",
-            "question_count": 2
-          },
-          {
-            "id": 374,
-            "name": "Immunity",
-            "question_count": 2
-          },
-          {
-            "id": 375,
-            "name": "AIDS",
-            "question_count": 1
-          },
-          {
-            "id": 376,
-            "name": "Cancer",
-            "question_count": 1
-          },
-          {
             "id": 377,
             "name": "Drugs & Alcohol Abuse",
             "question_count": 4
@@ -4859,7 +4209,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1318,
             "name": "Common Infectious Diseases (Bacterial, Viral, Protozoan, Helminth, Fungal)",
-            "question_count": 11
+            "question_count": 13
           },
           {
             "id": 1319,
@@ -4869,7 +4219,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1320,
             "name": "Innate & Acquired Immunity, Active/Passive & Antibodies",
-            "question_count": 8
+            "question_count": 10
           },
           {
             "id": 1321,
@@ -4879,7 +4229,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1322,
             "name": "AIDS (HIV Mechanism) & Cancer",
-            "question_count": 6
+            "question_count": 8
           }
         ]
       },
@@ -4897,24 +4247,9 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 389,
-            "name": "Microbes in Household & Industrial Product",
-            "question_count": 2
-          },
-          {
-            "id": 390,
-            "name": "Microbes in Sewage Treatment",
-            "question_count": 1
-          },
-          {
-            "id": 391,
-            "name": "Microbes as Biocontrol Agents",
-            "question_count": 2
-          },
-          {
             "id": 1323,
             "name": "Microbes in Household Products (LAB, Fermentation)",
-            "question_count": 3
+            "question_count": 5
           },
           {
             "id": 1324,
@@ -4924,12 +4259,12 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1325,
             "name": "Microbes in Sewage Treatment (Primary & Secondary BOD)",
-            "question_count": 5
+            "question_count": 6
           },
           {
             "id": 1326,
             "name": "Microbes in Biogas Production, Biocontrol Agents & Biofertilisers",
-            "question_count": 5
+            "question_count": 7
           }
         ]
       },
@@ -4947,19 +4282,9 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 417,
-            "name": "Tools of Recombinant DNA Technology",
-            "question_count": 5
-          },
-          {
-            "id": 418,
-            "name": "Processes of Recombinant DNA Technology",
-            "question_count": 4
-          },
-          {
             "id": 1327,
             "name": "Principles of Biotechnology & Tools of rDNA (Restriction Enzymes)",
-            "question_count": 12
+            "question_count": 21
           },
           {
             "id": 1328,
@@ -5002,24 +4327,9 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 422,
-            "name": "Biotechnological Application in Agriculture",
-            "question_count": 3
-          },
-          {
-            "id": 423,
-            "name": "Biotechnological Application in Medicine",
-            "question_count": 1
-          },
-          {
-            "id": 424,
-            "name": "Ethical Issues",
-            "question_count": 1
-          },
-          {
             "id": 1333,
             "name": "Biotechnological Applications in Agriculture (Bt Cotton & RNAi Pest Resistance)",
-            "question_count": 9
+            "question_count": 13
           },
           {
             "id": 1334,
@@ -5034,7 +4344,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1336,
             "name": "Transgenic Animals & Ethical Issues (GEAC, Biopiracy)",
-            "question_count": 6
+            "question_count": 7
           }
         ]
       },
@@ -5052,39 +4362,29 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 385,
-            "name": "Major Biomes, Abiotic Factors and Responses to Abiotic Factors",
+            "id": 1338,
+            "name": "Population Growth Models (Exponential & Logistic Equations)",
+            "question_count": 13
+          },
+          {
+            "id": 1347,
+            "name": "Organisms & Responses to Abiotic Factors",
             "question_count": 6
           },
           {
-            "id": 386,
-            "name": "Adaptations",
+            "id": 1348,
+            "name": "Adaptations (Morphological, Physiological & Behavioural)",
             "question_count": 4
           },
           {
-            "id": 387,
-            "name": "Population Attributes, Population Growth and Life History Variation",
-            "question_count": 6
-          },
-          {
-            "id": 388,
-            "name": "Population Interactions",
+            "id": 1349,
+            "name": "Population Attributes (Age Pyramids, Birth & Death Rates)",
             "question_count": 5
           },
           {
-            "id": 1337,
-            "name": "Populations Attributes (Age Pyramids, Birth/Death Rates)",
-            "question_count": 5
-          },
-          {
-            "id": 1338,
-            "name": "Population Growth Models (Exponential & Logistic Equations)",
-            "question_count": 7
-          },
-          {
-            "id": 1339,
-            "name": "Population Interactions (Mutualism, Competition, Predation, Parasitism, Commensalism, Amensalism)",
-            "question_count": 14
+            "id": 1350,
+            "name": "Population Interactions (Mutualism, Competition, Predation, Parasitism, Commensalism)",
+            "question_count": 19
           }
         ]
       },
@@ -5102,49 +4402,14 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 378,
-            "name": "Ecosystem-Structure And Function",
-            "question_count": 8
-          },
-          {
-            "id": 379,
-            "name": "Productivity",
-            "question_count": 1
-          },
-          {
-            "id": 380,
-            "name": "Decomposition",
-            "question_count": 1
-          },
-          {
-            "id": 381,
-            "name": "Energy Flow & Ecological Pyramids",
-            "question_count": 4
-          },
-          {
-            "id": 382,
-            "name": "Ecological Succession",
-            "question_count": 5
-          },
-          {
-            "id": 383,
-            "name": "Nutrient Cycling",
-            "question_count": 6
-          },
-          {
-            "id": 384,
-            "name": "Ecosystem Services",
-            "question_count": 1
-          },
-          {
             "id": 1340,
             "name": "Ecosystem Structure & Productivity (GPP, NPP, Secondary)",
-            "question_count": 5
+            "question_count": 21
           },
           {
             "id": 1341,
             "name": "Decomposition Steps & Factors",
-            "question_count": 5
+            "question_count": 6
           },
           {
             "id": 1342,
@@ -5154,7 +4419,7 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
           {
             "id": 1343,
             "name": "Ecological Pyramids (Number, Biomass & Energy)",
-            "question_count": 4
+            "question_count": 13
           }
         ]
       },
@@ -5172,33 +4437,28 @@ const List<Map<String, dynamic>> kLiveSyllabusFallback = [
         },
         "topics": [
           {
-            "id": 414,
-            "name": "Biodiversity & Patterns of Biodiversity",
-            "question_count": 7
+            "id": 1351,
+            "name": "Levels of Biodiversity (Genetic, Species & Ecological)",
+            "question_count": 0
           },
           {
-            "id": 415,
-            "name": "Importance & Loss of Biodiverstiy",
-            "question_count": 2
+            "id": 1352,
+            "name": "Patterns of Biodiversity (Latitudinal Gradient & Species-Area Relationship)",
+            "question_count": 12
           },
           {
-            "id": 416,
-            "name": "Biodiverstiy Conservation",
+            "id": 1353,
+            "name": "Importance & Loss of Biodiversity (The Evil Quartet)",
+            "question_count": 12
+          },
+          {
+            "id": 1354,
+            "name": "Biodiversity Conservation Strategies (In-Situ & Ex-Situ)",
             "question_count": 5
           },
           {
-            "id": 1344,
-            "name": "Levels & Patterns of Biodiversity (Latitudinal Gradient & Species-Area Relationship)",
-            "question_count": 5
-          },
-          {
-            "id": 1345,
-            "name": "Importance & Loss of Biodiversity (Evil Quartet)",
-            "question_count": 10
-          },
-          {
-            "id": 1346,
-            "name": "In-Situ & Ex-Situ Conservation (Hotspots, Biosphere Reserves, Sacred Groves)",
+            "id": 1355,
+            "name": "Hotspots, Biosphere Reserves, National Parks & Sacred Groves",
             "question_count": 13
           }
         ]

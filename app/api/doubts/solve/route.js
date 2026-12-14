@@ -30,8 +30,14 @@ export async function POST(request) {
     if (!questionText && !imageBase64) {
       return NextResponse.json({ error: 'Question text or image is required' }, { status: 400 });
     }
+    if (typeof imageBase64 === 'string' && imageBase64.length > 6 * 1024 * 1024) {
+      return NextResponse.json(
+        { error: 'Image is too large. Please capture a tighter crop of the question.' },
+        { status: 413 }
+      );
+    }
 
-    const prompt = questionText || 'Please analyze this NEET image doubt and provide step-by-step NCERT-grounded guidance.';
+    const prompt = questionText || 'Please extract and solve this NEET MCQ/doubt image step by step with NCERT-grounded guidance.';
 
     // Retrieve NCERT textbook grounding for text doubts cleanly before answering
     const grounding = questionText

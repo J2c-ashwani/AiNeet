@@ -4,6 +4,8 @@ import 'package:neet_coach_mobile/v2/core/api/api_client.dart';
 import 'package:neet_coach_mobile/v2/core/billing/billing_service.dart';
 import 'package:neet_coach_mobile/v2/core/widgets/neet_math_text.dart';
 import 'package:neet_coach_mobile/v2/features/practice/data/live_syllabus_fallback.dart';
+import 'package:neet_coach_mobile/v2/features/practice/presentation/test_engine_screen.dart';
+import 'package:neet_coach_mobile/v2/features/dpp/presentation/dpp_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +39,7 @@ void main() {
       }
 
       expect(totalChapters, equals(80));
-      expect(totalTopics, equals(796));
+      expect(totalTopics, equals(648));
     });
 
     test('NativeBillingService exposes Play Store SKUs aligned with server contracts', () {
@@ -75,6 +77,62 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
       expect(find.byType(NeetMathText), findsNWidgets(3));
+    });
+
+    testWidgets('NativeTestEngineScreen opens all 1..N questions and jumps directly to last question', (WidgetTester tester) async {
+      final qs = List.generate(
+        65,
+        (i) => {
+          'id': i + 1,
+          'text': 'Mock PYQ Question ${i + 1}',
+          'option_a': 'Alpha',
+          'option_b': 'Beta',
+          'option_c': 'Gamma',
+          'option_d': 'Delta',
+          'subject': 'physics',
+        },
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: NativeTestEngineScreen(
+            testTitle: 'NEET 2023 PYQ',
+            initialTestData: {
+              'testId': 'pyq_test_65',
+              'questions': qs,
+              'timeLimit': 3600,
+            },
+            onSubmitTest: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Q65 ⇥'), findsOneWidget);
+      expect(find.text('All 65'), findsOneWidget);
+
+      await tester.tap(find.text('Q65 ⇥'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(find.textContaining('Q 65 of 65'), findsOneWidget);
+      expect(find.text('Mock PYQ Question 65'), findsOneWidget);
+    });
+
+    testWidgets('NativeDppScreen renders Chapterwise 3-level DPP selector cleanly', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: NativeDppScreen(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('Chapterwise 3-Level DPP'), findsOneWidget);
+      expect(find.text('L1 Easy'), findsWidgets);
+      expect(find.text('L2 Medium'), findsWidgets);
+      expect(find.text('L3 Hard'), findsWidgets);
     });
   });
 }

@@ -503,6 +503,59 @@ class NeetApiClient {
     });
   }
 
+  // ── Chapterwise 3-Level DPP Practice Mode ───────────────────
+  Future<Response> getDppChapters({String? subject, int? classLevel}) async {
+    final params = <String, dynamic>{};
+    if (subject != null && subject.isNotEmpty && subject != 'all') params['subject'] = subject;
+    if (classLevel != null) params['classLevel'] = classLevel.toString();
+    final cacheKey = 'dpp_chapters_${subject ?? 'all'}_${classLevel ?? 'all'}';
+    try {
+      final res = await dio.get('/api/dpp', queryParameters: params.isEmpty ? null : params);
+      if (res.statusCode == 200 && res.data != null) {
+        await OfflineCacheService.cacheUserData(cacheKey, res.data, ttlSeconds: 3600);
+      }
+      return res;
+    } catch (e) {
+      final cached = await OfflineCacheService.getCachedUserData(cacheKey);
+      if (cached != null) {
+        return Response(requestOptions: RequestOptions(path: '/api/dpp'), statusCode: 200, data: cached);
+      }
+      rethrow;
+    }
+  }
+
+  Future<Response> getDppSheet({
+    required int chapterId,
+    String difficulty = 'easy',
+    int? topicId,
+  }) async {
+    final params = <String, dynamic>{
+      'chapterId': chapterId.toString(),
+      'difficulty': difficulty,
+    };
+    if (topicId != null) params['topicId'] = topicId.toString();
+    return await dio.get('/api/dpp', queryParameters: params);
+  }
+
+  Future<Response> submitDppAnswer({
+    required int questionId,
+    required String selectedOption,
+  }) async {
+    return await dio.post('/api/dpp', data: {
+      'questionId': questionId,
+      'selectedOption': selectedOption,
+    });
+  }
+
+  Future<Response> resetDppSheet({
+    required int chapterId,
+    String? difficulty,
+  }) async {
+    final params = <String, dynamic>{'chapterId': chapterId.toString()};
+    if (difficulty != null && difficulty.isNotEmpty) params['difficulty'] = difficulty;
+    return await dio.delete('/api/dpp', queryParameters: params);
+  }
+
   Future<Response> submitTest({
     required String testId,
     required List<Map<String, dynamic>> answers,

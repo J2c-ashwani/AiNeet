@@ -27,6 +27,7 @@ console.log('================================================\n');
 const routes = [
     { webRoute: '/login', flutterScreen: 'NativeLoginScreen', file: 'mobile/lib/v2/features/auth/presentation/login_screen.dart' },
     { webRoute: '/dashboard', flutterScreen: 'NativeDashboardScreen', file: 'mobile/lib/v2/features/dashboard/presentation/dashboard_screen.dart' },
+    { webRoute: '/dpp', flutterScreen: 'NativeDppScreen', file: 'mobile/lib/v2/features/dpp/presentation/dpp_screen.dart' },
     { webRoute: '/test/configure', flutterScreen: 'NativeTestEngineScreen', file: 'mobile/lib/v2/features/practice/presentation/test_engine_screen.dart' },
     { webRoute: '/test/[id]/results', flutterScreen: 'NativeTestResultsScreen', file: 'mobile/lib/v2/features/practice/presentation/test_results_screen.dart' },
     { webRoute: '/doubts', flutterScreen: 'NativeDoubtSolverScreen', file: 'mobile/lib/v2/features/doubts/presentation/doubt_solver_screen.dart' },

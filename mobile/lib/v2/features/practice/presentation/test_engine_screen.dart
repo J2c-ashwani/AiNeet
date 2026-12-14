@@ -28,6 +28,7 @@ class NativeTestEngineScreen extends StatefulWidget {
 
 class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
   late final PageController _pageController;
+  late final ScrollController _stripScrollController;
   int _currentIndex = 0;
   final Map<int, String> _selectedAnswers = {};
   final Set<int> _markedForReview = {};
@@ -47,6 +48,7 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
   void initState() {
     super.initState();
     _pageController = PageController();
+    _stripScrollController = ScrollController();
     _loadQuestions();
   }
 
@@ -180,7 +182,18 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
   void dispose() {
     _timer?.cancel();
     _pageController.dispose();
+    _stripScrollController.dispose();
     super.dispose();
+  }
+
+  void _jumpToQuestion(int idx) {
+    if (idx < 0 || idx >= _questions.length) return;
+    _pageController.jumpToPage(idx);
+    if (mounted) setState(() => _currentIndex = idx);
+    if (_stripScrollController.hasClients) {
+      final target = (idx * 42.0 - 120.0).clamp(0.0, _stripScrollController.position.maxScrollExtent);
+      _stripScrollController.animateTo(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+    }
   }
 
   void _startTimer() {
@@ -513,9 +526,8 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
 
   void _showQuestionPalette() {
     NeetTokens.hapticLight();
-    int rangeStart = 0;
-    const int pageSize = 50;
     final int total = _questions.length;
+    final paletteScroll = ScrollController();
 
     showModalBottomSheet(
       context: context,
@@ -525,26 +537,32 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
-        return StatefulBuilder(
-          builder: (sheetCtx, setSheetState) {
-            final int rangeEnd = (rangeStart + pageSize).clamp(0, total);
-            final int sliceLen = (rangeEnd - rangeStart).clamp(0, total);
-            final int numBuckets = total > pageSize ? ((total + pageSize - 1) ~/ pageSize) : 0;
-
-            return SafeArea(
-              child: SizedBox(
-                height: MediaQuery.of(ctx).size.height * 0.62,
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        return SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(ctx).size.height * 0.78,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      Text(
+                        'All Questions ($total Qs)',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: NeetTokens.textPrimary),
+                      ),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Question Palette ($total Qs)',
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: NeetTokens.textPrimary),
+                          TextButton(
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              _jumpToQuestion(total - 1);
+                            },
+                            child: Text(
+                              'Last (Q$total)',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: NeetTokens.accentPrimary),
+                            ),
                           ),
                           IconButton(
                             icon: const Icon(Icons.close, color: NeetTokens.textMuted),
@@ -552,97 +570,115 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
                           ),
                         ],
                       ),
-                      if (numBuckets > 1) ...[
-                        const SizedBox(height: 8),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: List.generate(numBuckets, (b) {
-                              final bStart = b * pageSize;
-                              final bEnd = ((b + 1) * pageSize).clamp(0, total);
-                              final active = rangeStart == bStart;
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: ChoiceChip(
-                                  label: Text('Q ${bStart + 1}-$bEnd'),
-                                  selected: active,
-                                  onSelected: (_) => setSheetState(() => rangeStart = bStart),
-                                  selectedColor: NeetTokens.accentPrimary,
-                                  backgroundColor: NeetTokens.bgCard,
-                                  labelStyle: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: active ? Colors.white : NeetTokens.textSecondary,
-                                  ),
-                                ),
-                              );
-                            }),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                      Expanded(
-                        child: GridView.builder(
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 5,
-                            crossAxisSpacing: 10,
-                            mainAxisSpacing: 10,
-                            childAspectRatio: 1.0,
-                          ),
-                          itemCount: sliceLen,
-                          itemBuilder: (_, i) {
-                            final idx = rangeStart + i;
-                            final isAnswered = _selectedAnswers.containsKey(idx);
-                            final isMarked = _markedForReview.contains(idx);
-                            final isCurrent = idx == _currentIndex;
-
-                            Color bgColor = NeetTokens.bgCard;
-                            Color textColor = NeetTokens.textSecondary;
-                            if (isCurrent) {
-                              bgColor = NeetTokens.accentPrimary;
-                              textColor = Colors.white;
-                            } else if (isMarked) {
-                              bgColor = NeetTokens.warning;
-                              textColor = Colors.black;
-                            } else if (isAnswered) {
-                              bgColor = NeetTokens.biologyColor;
-                              textColor = Colors.white;
-                            }
-
-                            return InkWell(
-                              onTap: () {
-                                Navigator.pop(ctx);
-                                _pageController.jumpToPage(idx);
-                              },
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: bgColor,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: isCurrent ? Colors.white : NeetTokens.border,
-                                    width: isCurrent ? 2 : 1,
-                                  ),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  '${idx + 1}',
-                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textColor),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
                     ],
                   ),
-                ),
+                  if (total > 20) ...[
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          ActionChip(
+                            label: const Text('Start (Q1)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                            backgroundColor: NeetTokens.bgCard,
+                            onPressed: () {
+                              if (paletteScroll.hasClients) {
+                                paletteScroll.animateTo(0, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+                              }
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          ActionChip(
+                            label: Text('Middle (Q${(total ~/ 2) + 1})', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                            backgroundColor: NeetTokens.bgCard,
+                            onPressed: () {
+                              if (paletteScroll.hasClients) {
+                                paletteScroll.animateTo(
+                                  paletteScroll.position.maxScrollExtent * 0.5,
+                                  duration: const Duration(milliseconds: 220),
+                                  curve: Curves.easeOut,
+                                );
+                              }
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          ActionChip(
+                            label: Text('Scroll to End (Q$total)', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                            backgroundColor: NeetTokens.bgCard,
+                            onPressed: () {
+                              if (paletteScroll.hasClients) {
+                                paletteScroll.animateTo(
+                                  paletteScroll.position.maxScrollExtent,
+                                  duration: const Duration(milliseconds: 220),
+                                  curve: Curves.easeOut,
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  Expanded(
+                    child: GridView.builder(
+                      controller: paletteScroll,
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 5,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                        childAspectRatio: 1.0,
+                      ),
+                      itemCount: total,
+                      itemBuilder: (_, idx) {
+                        final isAnswered = _selectedAnswers.containsKey(idx);
+                        final isMarked = _markedForReview.contains(idx);
+                        final isCurrent = idx == _currentIndex;
+
+                        Color bgColor = NeetTokens.bgCard;
+                        Color textColor = NeetTokens.textSecondary;
+                        if (isCurrent) {
+                          bgColor = NeetTokens.accentPrimary;
+                          textColor = Colors.white;
+                        } else if (isMarked) {
+                          bgColor = NeetTokens.warning;
+                          textColor = Colors.black;
+                        } else if (isAnswered) {
+                          bgColor = NeetTokens.biologyColor;
+                          textColor = Colors.white;
+                        }
+
+                        return InkWell(
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _jumpToQuestion(idx);
+                          },
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: bgColor,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: isCurrent ? Colors.white : NeetTokens.border,
+                                width: isCurrent ? 2 : 1,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '${idx + 1}',
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textColor),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
-            );
-          },
+            ),
+          ),
         );
       },
-    );
+    ).whenComplete(paletteScroll.dispose);
   }
 
   String _formatTimer(int seconds) {
@@ -676,20 +712,23 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
       appBar: AppBar(
         backgroundColor: NeetTokens.bgSecondary,
         elevation: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.testTitle,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: NeetTokens.textPrimary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            Text(
-              'Q ${_currentIndex + 1} of ${_questions.length} • ${_selectedAnswers.length} Answered',
-              style: const TextStyle(fontSize: 12, color: NeetTokens.textMuted),
-            ),
-          ],
+        title: InkWell(
+          onTap: _showQuestionPalette,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.testTitle,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: NeetTokens.textPrimary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                'Q ${_currentIndex + 1} of ${_questions.length} • ${_selectedAnswers.length} Answered ▾',
+                style: const TextStyle(fontSize: 12, color: NeetTokens.accentSecondary, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
         ),
         actions: [
           Container(
@@ -724,11 +763,95 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            // Direct Horizontal Question Strip + Jump-to-Last Control (All 1..N reachable immediately)
+            Container(
+              height: 46,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: NeetTokens.bgSecondary.withValues(alpha: 0.9),
+                border: Border(bottom: BorderSide(color: NeetTokens.border)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ListView.separated(
+                      controller: _stripScrollController,
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _questions.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 6),
+                      itemBuilder: (_, idx) {
+                        final isCurrent = idx == _currentIndex;
+                        final isAnswered = _selectedAnswers.containsKey(idx);
+                        final isMarked = _markedForReview.contains(idx);
+                        return GestureDetector(
+                          onTap: () => _jumpToQuestion(idx),
+                          child: Container(
+                            width: 34,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: isCurrent
+                                  ? NeetTokens.accentPrimary
+                                  : isMarked
+                                      ? NeetTokens.warning
+                                      : isAnswered
+                                          ? NeetTokens.biologyColor.withValues(alpha: 0.25)
+                                          : NeetTokens.bgCard,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: isCurrent
+                                    ? Colors.white
+                                    : isAnswered
+                                        ? NeetTokens.biologyColor
+                                        : NeetTokens.border,
+                              ),
+                            ),
+                            child: Text(
+                              '${idx + 1}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: isCurrent || isMarked
+                                    ? (isMarked && !isCurrent ? Colors.black : Colors.white)
+                                    : NeetTokens.textPrimary,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () => _jumpToQuestion(_questions.length - 1),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: NeetTokens.accentPrimary.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: NeetTokens.accentPrimary.withValues(alpha: 0.45)),
+                      ),
+                      child: Text(
+                        'Q${_questions.length} ⇥',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: NeetTokens.accentPrimary),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
             // Question Pages
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
-                onPageChanged: (index) => setState(() => _currentIndex = index),
+                onPageChanged: (index) {
+                  setState(() => _currentIndex = index);
+                  if (_stripScrollController.hasClients) {
+                    final target = (index * 40.0 - 100.0).clamp(0.0, _stripScrollController.position.maxScrollExtent);
+                    _stripScrollController.animateTo(target, duration: const Duration(milliseconds: 200), curve: Curves.easeOut);
+                  }
+                },
                 itemCount: _questions.length,
                 itemBuilder: (context, qIndex) {
                   final q = _questions[qIndex];
@@ -883,10 +1006,17 @@ class _NativeTestEngineScreenState extends State<NativeTestEngineScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  IconButton(
-                    icon: const Icon(Icons.grid_view_rounded, color: NeetTokens.accentSecondary),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.grid_view_rounded, size: 16, color: NeetTokens.accentSecondary),
+                    label: Text(
+                      'All ${_questions.length}',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: NeetTokens.accentSecondary),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      side: BorderSide(color: NeetTokens.border),
+                    ),
                     onPressed: _showQuestionPalette,
-                    tooltip: 'Question Palette',
                   ),
                   Expanded(
                     child: Wrap(

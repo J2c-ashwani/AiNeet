@@ -185,10 +185,10 @@ export default function DashboardClient() {
 
             {/* Enterprise Study Modes Bar */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, margin: '16px 0 24px' }}>
-                <Link href="/test/configure?type=chapter" className="dash-history-item" style={{ textDecoration: 'none' }}>
+                <Link href="/dpp" className="dash-history-item" style={{ textDecoration: 'none' }}>
                     <div>
-                        <div className="dash-history-item-name">Chapterwise 3-Level</div>
-                        <div className="dash-history-item-meta">Easy (L1) • NEET (L2) • Rank (L3)</div>
+                        <div className="dash-history-item-name">Chapterwise DPP</div>
+                        <div className="dash-history-item-meta">Easy (L1) • Medium (L2) • Hard (L3)</div>
                     </div>
                 </Link>
                 <Link href="/test/configure?type=yearly_pyq" className="dash-history-item" style={{ textDecoration: 'none' }}>

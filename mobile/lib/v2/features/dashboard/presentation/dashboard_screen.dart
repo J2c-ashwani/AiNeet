@@ -378,8 +378,8 @@ class _NativeDashboardScreenState extends State<NativeDashboardScreen> {
                       children: [
                         Expanded(
                           child: _buildToolCard(
-                            title: 'Chapter 3-Level',
-                            subtitle: 'Easy • NEET • Rank',
+                            title: 'Chapterwise DPP',
+                            subtitle: '3-Level Practice',
                             icon: Icons.layers_outlined,
                             color: NeetTokens.accentSecondary,
                             onTap: widget.onOpenChapterLevels,
