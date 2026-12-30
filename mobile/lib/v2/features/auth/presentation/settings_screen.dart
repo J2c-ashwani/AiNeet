@@ -5,7 +5,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/security/secure_storage.dart';
 import '../../../core/cache/offline_cache.dart';
 
-const kAppVersion = '2.0.0';
+const kAppVersion = '2.0.1';
 
 class NativeSettingsScreen extends StatefulWidget {
   final VoidCallback onLogout;

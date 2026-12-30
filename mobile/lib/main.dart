@@ -12,7 +12,7 @@ import 'v2/core/api/api_client.dart';
 import 'v2/core/cache/offline_cache.dart';
 import 'v2/core/telemetry/frame_observer.dart';
 
-const String kAppVersion = '2.0.0';
+const String kAppVersion = '2.0.1';
 
 // Background message handler (must be top-level function)
 @pragma('vm:entry-point')
