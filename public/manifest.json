@@ -1,7 +1,7 @@
 {
   "name": "AI NEET Coach",
   "short_name": "NEET Coach",
-  "description": "India's #1 AI-powered NEET preparation platform. Get personalized mock tests, AI doubt solving, and rank prediction.",
+  "description": "AI-powered NCERT NEET preparation platform with personalized mock tests, 3-level DPP, AI doubt solving, and rank prediction.",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",

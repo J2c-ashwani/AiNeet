@@ -3,13 +3,13 @@ import ClientLayout from '@/components/ClientLayout';
 import SplashHide from '@/components/SplashHide';
 
 const APP_NAME = 'AI NEET Coach';
-const APP_DESCRIPTION = 'India\'s #1 AI-powered NEET preparation platform. Get personalized mock tests, instant AI doubt solving, adaptive study plans, rank prediction, spaced repetition, and detailed performance analytics — all powered by Gemini AI. Free forever plan available.';
+const APP_DESCRIPTION = 'AI-powered, NCERT-grounded NEET preparation platform. Get personalized mock tests, instant AI doubt solving, chapterwise 3-level DPP, adaptive study plans, rank prediction, spaced repetition, and detailed performance analytics.';
 const APP_URL = 'https://aineetcoach.com';
 
 export const metadata = {
     metadataBase: new URL(APP_URL),
     title: {
-        default: 'AI NEET Coach — #1 AI-Powered NEET 2027 Preparation Platform',
+        default: 'AI NEET Coach — Personalized AI NEET 2027 Preparation Platform',
         template: '%s | AI NEET Coach',
     },
     description: APP_DESCRIPTION,
@@ -51,7 +51,7 @@ export const metadata = {
     // Twitter Card
     twitter: {
         card: 'summary_large_image',
-        title: 'AI NEET Coach — #1 AI-Powered NEET 2027 Preparation',
+        title: 'AI NEET Coach — Personalized AI NEET 2027 Preparation',
         description: APP_DESCRIPTION,
         images: ['/og-image.png'],
     },

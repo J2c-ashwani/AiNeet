@@ -39,7 +39,7 @@ export default function DownloadClient() {
                 </h1>
 
                 <p style={styles.subtitle}>
-                    India's #1 AI-powered NEET preparation app.
+                    AI-powered, NCERT-grounded NEET preparation app.
                     <br />
                     Personalized tests, instant doubt solving & rank prediction — all in your pocket.
                 </p>

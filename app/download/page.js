@@ -8,7 +8,7 @@ export const metadata = {
     openGraph: {
         title: 'Download AI NEET Coach — Android App',
         description:
-            'India\'s #1 AI-powered NEET preparation app. Download the APK and start cracking NEET 2027 today!',
+            'AI-powered, NCERT-grounded NEET preparation app. Download on Android and start practicing for NEET 2027 today!',
         url: 'https://aineetcoach.com/download',
         type: 'website',
     },

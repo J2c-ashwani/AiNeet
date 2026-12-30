@@ -81,10 +81,22 @@ const PLANS = [
     },
 ];
 
-const TESTIMONIALS = [
-    { name: 'Priya S.', score: '645/720', text: 'The AI doubt solver saved me hours. It explains like a personal tutor.' },
-    { name: 'Rahul K.', score: '598/720', text: 'Snap & Solve is insane. I just photo my doubt and get the answer in seconds.' },
-    { name: 'Ananya M.', score: '612/720', text: 'Premium analytics showed me exactly which topics I was weak in. Game changer.' },
+const PLATFORM_HIGHLIGHTS = [
+    {
+        badge: 'NCERT RAG v2.1',
+        title: 'Grounded Doubt Resolution',
+        text: 'Hybrid BM25 and vector retrieval matches doubts against indexed NCERT chunks with a strict 0.72 similarity threshold before generating explanations.',
+    },
+    {
+        badge: '80 Chapters • 3 Tiers',
+        title: 'Chapterwise DPP & Elo Practice',
+        text: 'Practice untimed Easy, Medium, and Hard sheets or build completed-syllabus mocks strictly scoped to chapters you have already studied.',
+    },
+    {
+        badge: 'SM-2 + OMR Audit',
+        title: 'Mistakes Turn Into Revision',
+        text: 'Scan offline coaching OMR sheets (+4/-1) or finish online mocks and automatically schedule incorrect concepts into spaced-repetition flashcards.',
+    },
 ];
 
 const FAQ = [
@@ -218,27 +230,26 @@ export default function PricingPage() {
                     })}
                 </div>
 
-                {/* Social Proof */}
+                {/* Architecture Highlights */}
                 <div style={{ marginBottom: 80 }}>
                     <h2 style={{ textAlign: 'center', fontWeight: 800, marginBottom: 16 }}>
-                        Trusted by NEET Toppers
+                        Built for Measurable NEET Readiness
                     </h2>
-                    <p style={{ textAlign: 'center', marginBottom: 48, }}>
-                        Real results from real students
+                    <p style={{ textAlign: 'center', marginBottom: 48, color: 'var(--text-secondary)' }}>
+                        Verified NCERT-aligned workflows across practice, testing, and revision
                     </p>
                     <div className="grid grid-3">
-                        {TESTIMONIALS.map((t, i) => (
-                            <Card key={i} style={{ padding: 32 }}>
-                                <div style={{ marginBottom: 16, opacity: 0.5, }}>"</div>
-                                <p style={{ lineHeight: 1.6, marginBottom: 24, fontStyle: 'italic' }}>
-                                    {t.text}
-                                </p>
+                        {PLATFORM_HIGHLIGHTS.map((item, i) => (
+                            <Card key={i} style={{ padding: 32, display: 'flex', flexDirection: 'column', gap: 16 }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <span style={{ fontWeight: 700, }}>{t.name}</span>
                                     <Badge variant="success" style={{ fontWeight: 800 }}>
-                                        {t.score}
+                                        {item.badge}
                                     </Badge>
                                 </div>
+                                <h3 style={{ fontWeight: 800, margin: 0 }}>{item.title}</h3>
+                                <p style={{ lineHeight: 1.6, margin: 0, color: 'var(--text-secondary)' }}>
+                                    {item.text}
+                                </p>
                             </Card>
                         ))}
                     </div>

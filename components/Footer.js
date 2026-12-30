@@ -36,7 +36,7 @@ export default function Footer() {
                             </span>
                         </a>
                         <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.6 }}>
-                            India's #1 AI-powered NEET preparation platform. Crack NEET 2027 with infinite mocks, live battles, and personalized analytics.
+                            AI-powered, NCERT-grounded NEET preparation platform. Practice for NEET 2027 with chapterwise DPPs, mocks, live battles, and personalized analytics.
                         </p>
                     </div>
 
